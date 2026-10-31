@@ -21,6 +21,7 @@ export function applyModelParameters(
     ...(params.topP !== 1 ? { top_p: params.topP } : {}),
     ...(params.frequencyPenalty !== 0 ? { frequency_penalty: params.frequencyPenalty } : {}),
     ...(params.presencePenalty !== 0 ? { presence_penalty: params.presencePenalty } : {}),
+    ...(params.responseFormat === 'json_object' ? { response_format: { type: 'json_object' } } : {}),
   };
   return applyThinkingPatch(configured, thinking.patch);
 }

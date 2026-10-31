@@ -117,6 +117,19 @@ export function ModelParametersEditor({
             { value: 'max_completion_tokens', label: 'max_completion_tokens' },
           ]}
         />
+        <Select
+          id="responseFormat"
+          label={t('responseFormat')}
+          hint={t('responseFormatHint')}
+          value={model.parameters.responseFormat ?? 'auto'}
+          onChange={(value) =>
+            parameter('responseFormat', value as ModelDraft['parameters']['responseFormat'])
+          }
+          options={[
+            { value: 'auto', label: t('automatic') },
+            { value: 'json_object', label: t('responseFormatJsonObject') },
+          ]}
+        />
         <Input
           id="maxConcurrent"
           type="number"

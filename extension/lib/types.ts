@@ -27,6 +27,8 @@ export interface ModelParameters {
   thinking: 'auto' | 'enabled' | 'disabled';
   thinkingOverride: ThinkingOverride | null;
   tokenLimitField: 'auto' | 'max_tokens' | 'max_completion_tokens';
+  /** Missing preserves automatic output for existing settings and backups. */
+  responseFormat?: 'auto' | 'json_object';
   systemPrompt: string;
 }
 

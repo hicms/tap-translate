@@ -13,6 +13,8 @@ export const modelParametersSchema = z.object({
   thinking: z.enum(['auto', 'enabled', 'disabled']).default('auto'),
   thinkingOverride: thinkingOverrideSchema.nullable().default(null),
   tokenLimitField: z.enum(['auto', 'max_tokens', 'max_completion_tokens']).default('auto'),
+  // Keep old full-backup key sets intact; absence means automatic output.
+  responseFormat: z.enum(['auto', 'json_object']).optional(),
   systemPrompt: z.string().max(20000).default(''),
 });
 
