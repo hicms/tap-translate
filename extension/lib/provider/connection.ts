@@ -113,14 +113,15 @@ export async function testConnection(
   }
 
   const url = `${apiBase.replace(/\/$/, '')}/chat/completions`;
+  const plainText = settings.modelParameters?.responseFormat === 'plain_text';
   let body: Record<string, unknown>;
   try {
     body = applyModelParameters(
       {
         model: settings.model || 'tap-translate-probe',
         messages: [
-          { role: 'system', content: 'Reply with a JSON object {"0":"<translation>"} only.' },
-          { role: 'user', content: JSON.stringify({ '0': 'ping' }) },
+          { role: 'system', content: plainText ? 'Reply with pong only, as plain text.' : 'Reply with a JSON object {"0":"<translation>"} only.' },
+          { role: 'user', content: plainText ? 'ping' : JSON.stringify({ '0': 'ping' }) },
         ],
       },
       settings,
@@ -169,7 +170,7 @@ export async function testConnection(
 
   try {
     const data = (await response.json()) as {
-      choices?: { message?: { content?: string } }[];
+      choices?: { message?: { content?: string }; finish_reason?: unknown }[];
       error?: { message?: string; code?: string };
     };
     if (data.error?.message) {
@@ -182,6 +183,10 @@ export async function testConnection(
       }
     }
     const content = data?.choices?.[0]?.message?.content;
+    const finish = data?.choices?.[0]?.finish_reason;
+    if ((plainText && finish !== 'stop') || (finish != null && finish !== 'stop')) {
+      return result('RESPONSE_MALFORMED', { latencyMs });
+    }
     if (typeof content !== 'string' || !content.trim()) {
       return result('RESPONSE_MALFORMED', { latencyMs });
     }

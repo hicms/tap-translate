@@ -4,6 +4,7 @@ import { ContentSession, configChanged } from '../lib/scheduler/session';
 import { translatePage, restoreOriginal, getActiveSession } from '../lib/scheduler';
 import { translateBatchViaPort } from '../lib/messaging';
 import { TapTranslateError } from '../lib/errors';
+import { store } from '../lib/cache';
 import type { PublicSessionConfig } from '../lib/types';
 
 vi.mock('../lib/messaging', async () => {
@@ -223,6 +224,29 @@ describe('ContentSession scheduling state machine', () => {
       expect(await result).toMatchObject({ success: true, count: 1, failed: 0 });
       expect(session.status().translating).toBe(false);
       expect(document.body.textContent).toContain('恢复后的译文');
+    } finally {
+      session.dispose('stop');
+    }
+  });
+
+  it('bounds malformed-output retries, keeps the original, and never caches failure', async () => {
+    vi.useFakeTimers();
+    paragraphs(1);
+    const original = document.querySelector('p')!.textContent;
+    vi.mocked(store).mockClear();
+    vi.mocked(translateBatchViaPort).mockRejectedValue(new TapTranslateError('RESPONSE_MALFORMED'));
+    const session = new ContentSession(config({ batchSize: 1 }));
+    try {
+      const result = session.start();
+      await vi.advanceTimersByTimeAsync(30_000);
+      await result;
+      expect(session.status()).toMatchObject({ failed: 1 });
+      expect(translateBatchViaPort).toHaveBeenCalledTimes(4);
+      expect(store).not.toHaveBeenCalled();
+      expect(document.body.textContent).toContain(original);
+      expect(session.status().translating).toBe(false);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(translateBatchViaPort).toHaveBeenCalledTimes(4);
     } finally {
       session.dispose('stop');
     }

@@ -25,7 +25,7 @@ export async function buildPublicSessionConfig(
     uiLocale: settings.uiLocale,
     mode: (overrides?.mode ?? eff.mode) as TranslationMode,
     maxConcurrent: settings.maxConcurrent,
-    batchSize: settings.batchSize,
+    batchSize: settings.modelParameters.responseFormat === 'plain_text' ? 1 : settings.batchSize,
     providerFingerprint: await providerFingerprint(settings),
     disabled: eff.disabled,
     siteProfile: settings.builtinSiteProfiles == null ? undefined : resolveSiteProfile(host, settings.builtinSiteProfiles) ?? null,

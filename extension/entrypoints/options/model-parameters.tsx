@@ -128,6 +128,7 @@ export function ModelParametersEditor({
           options={[
             { value: 'auto', label: t('automatic') },
             { value: 'json_object', label: t('responseFormatJsonObject') },
+            { value: 'plain_text', label: t('responseFormatPlainText') },
           ]}
         />
         <Input
@@ -141,11 +142,12 @@ export function ModelParametersEditor({
         />
         <Input
           id="batchSize"
+          disabled={model.parameters.responseFormat === 'plain_text'}
           type="number"
           required
           label={t('batchSize')}
           hint={t('batchSizeHint')}
-          value={model.batchSize}
+          value={model.parameters.responseFormat === 'plain_text' ? '1' : model.batchSize}
           onChange={(value) => onChange({ ...model, batchSize: value })}
         />
       </div>

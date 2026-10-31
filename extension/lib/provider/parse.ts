@@ -11,15 +11,15 @@ function stripFences(raw: string): string {
 
 function fromParsed(parsed: unknown, expectedLen: number): string[] | null {
   if (Array.isArray(parsed) && parsed.length === expectedLen) {
-    return parsed.map((item) => String(item).trim());
+    return parsed.every(item => typeof item === 'string' && item.trim()) ? parsed.map(item => item.trim()) : null;
   }
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     const obj = parsed as Record<string, unknown>;
     const out: string[] = [];
     for (let i = 0; i < expectedLen; i++) {
       const val = obj[String(i)] ?? obj[i as unknown as string];
-      if (val == null) return null;
-      out.push(String(val).trim());
+      if (typeof val !== 'string' || !val.trim()) return null;
+      out.push(val.trim());
     }
     return out;
   }
@@ -58,7 +58,13 @@ export function parseTranslationArray(raw: string, expectedLen: number): string[
     if (extracted) return extracted;
   }
 
-  // L4 — line/order alignment.
+  // Even with a prose prefix, a broken structured response must not become a
+  // one-line translation. Literal brackets need valid JSON or plain-text mode.
+  if (/[{[]/.test(stripped) || /"\d+"\s*:/.test(stripped)) {
+    throw new Error('malformed structured translation response');
+  }
+
+  // L4 — line/order alignment for legacy unstructured responses only.
   const aligned = fromLineAlignment(stripped, expectedLen);
   if (aligned) return aligned;
 

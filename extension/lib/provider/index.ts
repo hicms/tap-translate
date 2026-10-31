@@ -1,7 +1,7 @@
 import type { Settings } from '../types';
 import { buildRequestHeaders } from '../settings/schema';
 import { TapTranslateError, classifyHttpStatus, isAbortError } from '../errors';
-import { buildSystemPrompt } from './prompt';
+import { buildPlainTextPrompt, buildSystemPrompt } from './prompt';
 import { parseTranslationArray } from './parse';
 import { applyModelParameters } from './parameters';
 import { fetchCompletion } from './local-request';
@@ -18,6 +18,7 @@ function estimateMaxTokens(texts: string[]): number {
 }
 
 async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal): Promise<string> {
+  const plainText = settings.modelParameters.responseFormat === 'plain_text';
   const indexed: Record<string, string> = {};
   texts.forEach((t, i) => {
     indexed[String(i)] = t;
@@ -28,14 +29,53 @@ async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal
     {
       model: settings.model || 'deepseek-v4-flash',
       messages: [
-        { role: 'system', content: [buildSystemPrompt(settings.targetLang), settings.modelParameters?.systemPrompt].filter(Boolean).join('\n\n') },
-        { role: 'user', content: JSON.stringify(indexed) },
+        { role: 'system', content: plainText
+          ? buildPlainTextPrompt(settings.targetLang, settings.modelParameters.systemPrompt)
+          : [buildSystemPrompt(settings.targetLang), settings.modelParameters?.systemPrompt].filter(Boolean).join('\n\n') },
+        { role: 'user', content: plainText ? texts[0] : JSON.stringify(indexed) },
       ],
     },
     settings,
     tokenLimit,
   );
 
+  let choice = await requestCompletion(body, settings, signal);
+  // Retry only an automatic budget, once, without replacing the user's cap.
+  // Use the actual field/value after thinking and vendor parameter resolution.
+  const tokenField = 'max_completion_tokens' in body ? 'max_completion_tokens' : 'max_tokens';
+  const budget = Number(body[tokenField]);
+  const largerBudget = Math.min(16384, budget * 2);
+  if (plainText && choice?.finish_reason === 'length' && !settings.modelParameters.maxTokens && largerBudget > budget) {
+    signal?.throwIfAborted();
+    choice = await requestCompletion({ ...body, [tokenField]: largerBudget }, settings, signal);
+  }
+  const finish = choice?.finish_reason;
+  if ((plainText && finish !== 'stop') || (finish != null && finish !== 'stop')) {
+    throw new TapTranslateError('RESPONSE_MALFORMED', { detail: `incomplete response (finish_reason=${String(finish)})` });
+  }
+  const message = choice?.message;
+  const content = message?.content;
+  if (typeof content === 'string' && content.trim()) return content;
+  // Legacy providers sometimes put their final JSON in reasoning_content.
+  // Plain text never uses reasoning as a translation.
+  if (!plainText) {
+    const reasoning = message?.reasoning_content;
+    if (typeof reasoning === 'string' && reasoning.trim()) {
+      const jsonish = reasoning.match(/\{[\s\S]*\}/);
+      if (jsonish?.[0]) return jsonish[0];
+    }
+  }
+  throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'empty translation response' });
+}
+
+interface CompletionChoice {
+  message?: { content?: unknown; reasoning_content?: unknown };
+  finish_reason?: unknown;
+}
+
+async function requestCompletion(
+  body: Record<string, unknown>, settings: Settings, signal?: AbortSignal,
+): Promise<CompletionChoice | undefined> {
   const url = `${settings.apiBase.replace(/\/$/, '')}/chat/completions`;
   let response: Response;
   try {
@@ -59,20 +99,13 @@ async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal
     throw new TapTranslateError(code, { detail: `HTTP ${response.status}` });
   }
 
-  const data = (await response.json()) as {
-    choices?: { message?: { content?: string; reasoning_content?: string } }[];
-  };
-  const message = data?.choices?.[0]?.message;
-  const content = message?.content;
-  if (typeof content === 'string' && content.trim()) return content;
-  // Last-resort: some thinking models truncate content to empty while still
-  // emitting a usable JSON blob inside reasoning_content.
-  const reasoning = message?.reasoning_content;
-  if (typeof reasoning === 'string' && reasoning.trim()) {
-    const jsonish = reasoning.match(/\{[\s\S]*\}/);
-    if (jsonish?.[0]) return jsonish[0];
+  try {
+    const data = (await response.json()) as { choices?: CompletionChoice[] } | null;
+    return data?.choices?.[0];
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'invalid completion response', cause: error });
   }
-  throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'empty batch response' });
 }
 
 /**
@@ -91,6 +124,17 @@ export async function translateTexts(
 
   let content: string;
   try {
+    if (settings.modelParameters.responseFormat === 'plain_text') {
+      // Rich-text slots and direct callers can still supply multiple texts.
+      // Serial calls retain the outer scheduler's concurrency and cancellation.
+      const translations: string[] = [];
+      for (const text of texts) {
+        signal?.throwIfAborted();
+        translations.push(await callLLM([text], settings, signal));
+        signal?.throwIfAborted();
+      }
+      return translations;
+    }
     content = await callLLM(texts, settings, signal);
   } catch (err) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -108,17 +152,12 @@ export async function translateTexts(
 
   try {
     return parseTranslationArray(content, texts.length);
-  } catch {
-    if (texts.length === 1) {
-      const best = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-      return [best];
-    }
+  } catch (error) {
     // Cap bisect depth so a pathological parser cannot explode into O(n) serial
     // LLM calls beyond a fixed budget (2^depth leaves).
     const MAX_BISECT_DEPTH = 4;
-    if (depth >= MAX_BISECT_DEPTH) {
-      const best = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-      return texts.map(() => best || '');
+    if (texts.length === 1 || depth >= MAX_BISECT_DEPTH) {
+      throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'unparseable translation response', cause: error });
     }
     const mid = Math.ceil(texts.length / 2);
     const left = await translateTexts(texts.slice(0, mid), settings, signal, depth + 1);
