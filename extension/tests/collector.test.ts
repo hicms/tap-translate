@@ -7,6 +7,19 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+it('keeps incremental editor fragments owned by their complete read-only leaf', () => {
+  document.body.innerHTML = '<div style="display:contents"><div id="leaf" contenteditable="false" data-content-editable-leaf="true"><span>Senior Product Designer</span></div><button>1</button></div>';
+  const leaf = document.getElementById('leaf')!;
+  const realRect = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = () => ({ width: 160, height: 24, top: 0, bottom: 24, left: 0, right: 160, x: 0, y: 0, toJSON() {} });
+  try {
+    const units = collectUnits(leaf.firstElementChild!);
+    expect(units).toHaveLength(1);
+    expect(units[0].el).toBe(leaf);
+    expect(units[0].rich?.slots).toEqual(['Senior Product Designer']);
+  } finally { Element.prototype.getBoundingClientRect = realRect; }
+});
+
 describe('collectUnits nested dedup', () => {
   it.each(['header', 'div role="banner"'])('collects top navigation in %s once, including direct links', (tag) => {
     document.body.innerHTML = `<${tag}>

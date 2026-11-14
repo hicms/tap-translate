@@ -7,12 +7,54 @@ import {
   stopWatchTab,
   getTabStatus,
   inspectTranslation,
+  restoreTab,
 } from './helpers/ext-control';
 
 // Lab matrix: open Shadow DOM, same/cross-origin frames, SPA mutation,
 // and XSS-safe text rendering — all on loopback fixtures (no live sites).
 
 test.describe('DOM lab fixtures', () => {
+  for (const mode of ['bilingual', 'replace'] as const) {
+    test(`read-only editor leaves survive translation and source redraw (${mode})`, async ({ extContext, extensionId, sw }) => {
+      const mock = await startMockServer();
+      mock.setResponseDelay(800); // Exercise delayed loading feedback too.
+      try {
+        await seedSettings(extContext, extensionId, { apiBase: mock.apiBase });
+        const page = await extContext.newPage();
+        await page.goto(mock.fixtureUrl('lab-readonly.html'));
+        const original = await page.locator('#prose [data-content-editable-leaf]').innerHTML();
+        const tabId = await getTabId(page, sw);
+        expect((await translateTab(sw, tabId, mode)).success).toBeTruthy();
+        await expect(page.locator('#heading .tap-translate-target')).toContainText('译:About Fellou');
+        await expect(page.locator('#prose .tap-translate-target')).toContainText('译:Bring a digital companion');
+        await expect(page.locator('#job .tap-translate-target')).toHaveText('译:Senior Product Designer');
+        expect(await page.locator('#job').evaluate(el => el.textContent)).toBe('Senior Product Designer');
+        expect(await page.locator('#prose [data-content-editable-leaf]').innerHTML()).toBe(original);
+        expect(await page.locator('#job').evaluate(el => el.textContent)).toBe('Senior Product Designer');
+        await expect(page.locator('#prose .tap-translate-target a')).toHaveAttribute('href', '#careers');
+        await expect(page.locator('#editor')).toHaveText('Do not translate this editable draft.');
+        const leaf = page.locator('#heading > h2');
+        if (mode === 'replace') await expect(leaf).toBeHidden();
+        else await expect(leaf).toBeVisible();
+        for (const width of [1280, 390]) {
+          await page.setViewportSize({ width, height: 800 });
+          expect(await page.locator('#heading').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
+        await page.locator('#update').click();
+        await expect(page.locator('#heading .tap-translate-target')).toHaveText('译:Our Mission');
+        await page.locator('#later').scrollIntoViewIfNeeded();
+        await expect(page.locator('#later .tap-translate-target')).toHaveText('译:Open Positions');
+        // No editor reset: source text, attributes and children were untouched.
+        await expect(page.locator('body')).not.toHaveAttribute('data-repairs');
+        await restoreTab(sw, tabId);
+        await expect(page.locator('.tap-translate-target')).toHaveCount(0);
+        await expect(page.locator('#heading > h2')).toBeVisible();
+        await expect(page.locator('#heading > h2')).toHaveText('Our Mission');
+        expect(await page.locator('#prose [data-content-editable-leaf]').innerHTML()).toBe(original);
+      } finally { await mock.close(); }
+    });
+  }
+
   for (const mode of ['bilingual', 'replace'] as const) {
     test(`top header navigation translates without losing links or icons (${mode})`, async ({ extContext, extensionId, sw }) => {
       const mock = await startMockServer();

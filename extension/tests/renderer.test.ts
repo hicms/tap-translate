@@ -8,6 +8,24 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('read-only editor restoration', () => {
+  it('restores a surviving text stash after editor hydration removes its marker', () => {
+    document.body.innerHTML = '<div style="display:contents"><div id="leaf"><span>Senior Product Designer</span></div></div>';
+    const leaf = document.getElementById('leaf')!;
+    const label = leaf.firstElementChild as HTMLElement;
+    render({ el: label, text: label.textContent!, nodes: [label.firstChild as Text], kind: 'inner' }, '高级产品设计师', 'replace');
+    label.removeAttribute('data-tap-translate-done');
+    leaf.setAttribute('contenteditable', 'false');
+    leaf.setAttribute('data-content-editable-leaf', 'true');
+    render({ el: leaf, text: leaf.textContent!, rich: { slots: [leaf.textContent!] }, kind: 'inner' }, ['职位译文'], 'replace');
+    expect(leaf.shadowRoot?.querySelector('.tap-translate-target')?.textContent).toBe('职位译文');
+    restoreDom();
+    expect(leaf.textContent).toBe('Senior Product Designer');
+    expect(leaf.shadowRoot?.querySelector('.tap-translate-target')).toBeNull();
+    expect(leaf.shadowRoot?.querySelector('slot')?.style.display).not.toBe('none');
+  });
+});
+
 describe('fillTextSlots', () => {
   it('fills slots in document order and preserves code text', () => {
     document.body.innerHTML =

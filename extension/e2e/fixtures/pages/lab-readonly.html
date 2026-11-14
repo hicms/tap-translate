@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Read-only editor regression</title>
+<style>
+body { margin:0; font:16px/1.5 Arial; }
+main { height:90vh; overflow:auto; padding:16px; }
+.leaf-row { display:flex; border-radius:6px; max-width:640px; }
+[data-content-editable-leaf] { width:100%; padding:2px; margin:0; white-space:break-spaces; }
+h2 { font-size:30px; font-weight:600; }
+.spacer { height:2400px; }
+</style></head><body><button id="update">Update source</button><main data-content-editable-root="true">
+<div class="leaf-row" id="heading"><h2 contenteditable="false" data-content-editable-leaf="true">About Fellou</h2><div></div></div>
+<div class="leaf-row" id="prose"><div contenteditable="false" data-content-editable-leaf="true">Bring a digital companion to <a href="#careers">every person</a> on every device.</div><div></div></div>
+<a href="#job" style="display:flex;height:30px;align-items:center"><div style="display:contents"><div id="job" style="width:auto;font-size:14px" contenteditable="false" data-content-editable-leaf="true"><span>Senior Product Designer</span></div><button id="comments">1</button></div></a>
+<div contenteditable="true" data-content-editable-leaf="true" id="editor">Do not translate this editable draft.</div>
+<div class="spacer"></div>
+<div class="leaf-row" id="later"><h2 contenteditable="false" data-content-editable-leaf="true">Open Positions</h2><div></div></div>
+</main><script>
+// A read-only editor may still enforce ownership of all leaf DOM, as Notion
+// does. Re-create the leaf when an external writer touches any part of it.
+function protect(leaf) {
+  const original = leaf.cloneNode(true);
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    document.body.dataset.repairs = String(Number(document.body.dataset.repairs || 0) + 1);
+    const fresh = original.cloneNode(true);
+    leaf.replaceWith(fresh);
+    protect(fresh);
+  });
+  observer.observe(leaf, {subtree:true, childList:true, characterData:true, attributes:true});
+}
+document.querySelectorAll('[contenteditable="false"][data-content-editable-leaf]').forEach(protect);
+// Notion's actual DOMLock also owns wrappers and attributes throughout the
+// editor root. A leaf-only lock is insufficient to reproduce the real defect.
+const root = document.querySelector('main');
+const rootLock = new MutationObserver(() => { document.body.dataset.repairs = 'root'; });
+function lockRoot() { rootLock.observe(root, {subtree:true, childList:true, characterData:true, attributes:true}); }
+lockRoot();
+document.getElementById('update').onclick = () => {
+  rootLock.disconnect();
+  const old = document.querySelector('#heading h2');
+  const fresh = old.cloneNode(true);
+  fresh.textContent = 'Our Mission';
+  old.replaceWith(fresh);
+  protect(fresh);
+  lockRoot();
+};
+</script></body></html>

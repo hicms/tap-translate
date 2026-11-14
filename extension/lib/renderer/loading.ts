@@ -5,6 +5,7 @@ import { walkOpenShadowRoots } from '../roots';
 import type { TranslationUnit } from '../types';
 import { loadingGroupHost, loadingGroupTail } from './loading-group';
 import loadingStyles from './loading.css?raw';
+import { readonlyLeaf, readonlySurface } from '../readonly-leaf';
 
 type StyleRoot = Document | ShadowRoot;
 interface Member {
@@ -36,7 +37,7 @@ export class LoadingIndicators {
       const host = loadingGroupHost(unit);
       let group = this.groups.get(host);
       if (!group) {
-        group = { host, members: new Set(), anchor: loadingGroupTail(host) };
+        group = { host, members: new Set(), anchor: readonlyLeaf(host) ? host : loadingGroupTail(host) };
         this.groups.set(host, group);
       }
       const tail = (unit.nodes ?? collectVisibleTextNodes(unit.el)).at(-1);
@@ -149,6 +150,11 @@ export class LoadingIndicators {
     node.setAttribute('aria-label', label);
     node.title = label;
     const anchor = group.anchor;
+    if (readonlyLeaf(group.host)) {
+      const surface = readonlySurface(group.host, true);
+      if (surface && node.parentNode !== surface) surface.appendChild(node);
+      return;
+    }
     if (anchor instanceof HTMLElement) {
       if (anchor.lastChild !== node) anchor.appendChild(node);
     } else if (anchor.nextSibling !== node) {
@@ -157,7 +163,8 @@ export class LoadingIndicators {
   }
 
   private mount(group: Group): void {
-    const root = group.host.getRootNode() as StyleRoot;
+    const surface = readonlyLeaf(group.host) ? readonlySurface(group.host, true) : null;
+    const root = (surface ?? group.host).getRootNode() as StyleRoot;
     let style = this.styles.get(root);
     if (!style) {
       const node = group.host.ownerDocument.createElement('style');

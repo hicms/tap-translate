@@ -14,6 +14,7 @@ import {
 } from './content-policy';
 import { needsRichSlots } from './rich-policy';
 import { isVisibilityMutation } from '../visibility';
+import { READONLY_LEAF, readonlyLeaf, underReadonlyDone } from '../readonly-leaf';
 
 export { isA11yHidden, isOursElement } from '../dom-guards';
 
@@ -21,7 +22,8 @@ const SPLIT_TEXT_HOST = 'p[aria-label], h1[aria-label], h2[aria-label], h3[aria-
 
 /** Promote animation fragments to their complete accessible text host. */
 export function revealContentRoot(root: Element): Element {
-  return root.closest(SPLIT_TEXT_HOST) ?? root;
+  const leaf = root.closest(READONLY_LEAF);
+  return leaf?.parentElement ?? root.closest(SPLIT_TEXT_HOST) ?? root;
 }
 
 interface Segment {
@@ -225,6 +227,18 @@ export function mutationIndexDelta(
     }
   }
 
+  for (const m of mutations) {
+    if (m.type !== 'childList' || !(m.target instanceof Element)) continue;
+    const target = m.target;
+    const replacedLeaf = [...Array.from(m.addedNodes), ...Array.from(m.removedNodes)]
+      .some(node => node instanceof Element && node.matches(READONLY_LEAF));
+    if (target.closest(READONLY_LEAF) || replacedLeaf) {
+      for (const host of known) {
+        if (!removed.has(host) && (host === target || host.contains(target))) invalidated.add(host);
+      }
+    }
+  }
+
   for (const host of known) {
     if (!host.isConnected) removed.add(host);
   }
@@ -410,7 +424,7 @@ export function okText(t: string): boolean {
 
 /** Text under an already-translated host must not be re-collected. */
 function underDone(el: Element | null): boolean {
-  return !!el?.closest(`[${DONE}]`);
+  return !!el?.closest(`[${DONE}]`) || underReadonlyDone(el);
 }
 
 function leafTextContent(el: Element): string {
@@ -804,7 +818,7 @@ function* matchAll(scope: Element | ShadowRoot, selector: string): Iterable<Elem
 }
 
 function resolveCollectScope(root: ParentNode): Element | ShadowRoot | null {
-  if (root instanceof Element) return root;
+  if (root instanceof Element) return root.closest(READONLY_LEAF)?.parentElement ?? root;
   if (root instanceof Document) return root.body;
   if (root instanceof ShadowRoot) return root;
   return null;
@@ -831,6 +845,26 @@ function* collectPasses(
   seen: Set<Node>,
 ): Generator<void> {
   refreshContentScope(scope);
+  // Editor leaves reconcile external children/text/attributes even when
+  // contenteditable=false. Own their wrapper, leaving the leaf untouched.
+  for (const leaf of matchAll(scope, READONLY_LEAF)) {
+    yield;
+    const parent = leaf.parentElement;
+    // display:contents wrappers have no IntersectionObserver box. Observe
+    // and mount on the div leaf itself (e.g. Notion database row titles).
+    const host = parent && getComputedStyle(parent).display === 'contents' && leaf.tagName === 'DIV'
+      ? leaf as HTMLElement : parent;
+    if (!host || host.tagName !== 'DIV' || readonlyLeaf(host) !== leaf || underDone(leaf) || skip(leaf) || inSkip(leaf)) continue;
+    const nodes = collectVisibleTextNodes(leaf);
+    if (collectVisibleTextNodes(host).some(node => !leaf.contains(node))) continue;
+    const slots = extractRichSlots(leaf);
+    const text = slots.join(' ').replace(/\s+/g, ' ').trim();
+    if (!okText(text) || nodes.some(node => seen.has(node))) continue;
+    seen.add(host);
+    seen.add(leaf);
+    for (const node of nodes) seen.add(node);
+    units.push({ el: host, text, kind: host === leaf ? 'inner' : 'block', rich: { slots } });
+  }
   const content = siteContentSelector(scope);
   for (const el of matchAll(scope, content ? `${BLOCKS}, ${content}` : BLOCKS)) {
     yield;

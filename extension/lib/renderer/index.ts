@@ -10,6 +10,7 @@ import { clearLoadingDom } from './loading';
 import { buildSafeRichSkeleton } from './rich';
 import { replaceTextNodes, restoreReplacedText } from './replacement';
 import { hasTranslationText } from '../translation-result';
+import { READONLY_HOST, READONLY_LEAF, readonlyLeaf, readonlySurface, restoreReadonly, restoreReadonlyDom } from '../readonly-leaf';
 
 export { buildSafeRichSkeleton, sanitizeHref, isForbiddenAttr } from './rich';
 
@@ -626,10 +627,53 @@ function renderCore(
   if (isEffectivelyUnchanged(unit, payload)) {
     // Mark the unit as processed so a new session does not collect it again.
     // No source DOM is changed, so replace mode also remains semantically safe.
+    if (readonlyLeaf(el)) {
+      readonlySurface(el, true)?.setAttribute(DONE, 'true');
+      return;
+    }
     el.setAttribute(DONE, 'true');
     el.setAttribute(MODE, mode);
     el.removeAttribute(NOWRAP);
     el.removeAttribute(OUTSIDE);
+    return;
+  }
+
+  const leaf = readonlyLeaf(el);
+  if (leaf) {
+    const skeleton = buildSafeRichSkeleton(leaf);
+    const slots = Array.isArray(payload) ? payload : [payload];
+    if (collectSlotTextNodes(skeleton).length !== slots.length) return;
+    fillTextSlots(skeleton, slots);
+    const node = document.createElement('div');
+    node.className = `${CLS_BLOCK} ${P}-target--readonly`;
+    node.style.cssText = 'display:block;width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;white-space:pre-wrap;';
+    // Copy typography without copying editor identity or touching its DOM.
+    const style = getComputedStyle(leaf);
+    for (const prop of ['font-size', 'font-weight', 'font-style', 'line-height', 'color', 'text-align', 'padding']) {
+      node.style.setProperty(prop, style.getPropertyValue(prop));
+    }
+    if (/^H[1-6]$/.test(leaf.tagName)) {
+      node.setAttribute('role', 'heading');
+      node.setAttribute('aria-level', leaf.tagName.slice(1));
+    }
+    while (skeleton.firstChild) node.appendChild(skeleton.firstChild);
+    applyTranslationLang(node, opts);
+    const surface = readonlySurface(el, true);
+    if (!surface) return;
+    surface.style.display = 'block';
+    if (leaf === el) {
+      surface.style.display = 'inline';
+      node.style.display = 'inline';
+      node.style.width = 'auto';
+      node.style.whiteSpace = 'inherit';
+      if (mode === 'bilingual') node.style.marginInlineStart = '0.35em';
+    }
+    const slot = document.createElement('slot');
+    if (mode === 'replace') slot.style.display = 'none';
+    else node.style.marginTop = '0.35em';
+    surface.replaceChildren(slot, node);
+    surface.setAttribute(READONLY_HOST, mode);
+    surface.setAttribute(DONE, 'true');
     return;
   }
 
@@ -786,7 +830,12 @@ export function renderError(
   detail?: string,
   opts?: RenderOpts,
 ): void {
-  const node = mount(unit.el, unit.kind);
+  const surface = readonlyLeaf(unit.el) ? readonlySurface(unit.el, true) : null;
+  const node = surface ? document.createElement('span') : mount(unit.el, unit.kind);
+  if (surface) {
+    surface.querySelector(`.${CLS_ERR}`)?.remove();
+    surface.appendChild(node);
+  }
   node.className = CLS_ERR;
   node.setAttribute('dir', 'auto');
   const ui = String(opts?.uiLocale || 'en').trim().replace(/_/g, '-');
@@ -800,6 +849,7 @@ export function renderError(
 
 /** Remove the translation/error node attached to a unit (for retry). */
 export function clearNode(el: HTMLElement): void {
+  if (restoreReadonly(el)) return;
   const n = findNode(el);
   if (n) {
     clearBlockShell(n);
@@ -813,6 +863,15 @@ export function clearNode(el: HTMLElement): void {
  * Idempotent: a second call is a no-op once markers and chrome are gone.
  */
 export function restoreUnit(el: HTMLElement): void {
+  if (restoreReadonly(el)) {
+    // A virtualized/hydrating host can acquire an editor leaf after an earlier
+    // ordinary replacement. Its original text still belongs to that stash.
+    restoreReplacedText(el);
+    restoreLanguageAttrs(el);
+    el.removeAttribute(DONE);
+    el.removeAttribute(MODE);
+    return;
+  }
   if (el.classList.contains(CLS_REPLACE)) {
     restoreTextReplace(el);
     el.removeAttribute(DONE);
@@ -842,6 +901,15 @@ export function restoreUnit(el: HTMLElement): void {
 
 /** Full-page restore. Safe to call repeatedly. */
 export function restoreDom(): void {
+  // Editor reconciliation may remove our light-DOM marker without removing
+  // the Text node. Reconcile surviving replacement stashes before unmasking
+  // originals; restoreReplacedText only touches values we still own.
+  for (const leaf of document.querySelectorAll(READONLY_LEAF)) {
+    for (const host of [leaf.parentElement, leaf, ...Array.from(leaf.querySelectorAll('*'))]) {
+      if (host instanceof HTMLElement) restoreReplacedText(host);
+    }
+  }
+  restoreReadonlyDom();
   clearLoadingDom();
   repairStructure();
   document.querySelectorAll<HTMLElement>(`[${DONE}]`).forEach((el) => {
