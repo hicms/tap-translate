@@ -1,6 +1,6 @@
 import { installContentPolicy } from '../collector/content-policy';
 import type { PublicSessionConfig, TranslateStatus, TranslationPayload, TranslationUnit } from '../types';
-import { collectUnits, collectUnitsAsync, dedupeNestedRoots, mutationHasNewContent, mutationIndexDelta } from '../collector';
+import { collectUnits, collectUnitsAsync, dedupeNestedRoots, revealContentRoot, mutationHasNewContent, mutationIndexDelta } from '../collector';
 import { yieldToMain } from '../runtime/yield';
 import {
   renderBatch,
@@ -13,6 +13,7 @@ import {
   type ShellReservation,
 } from '../renderer';
 import { lookup, store } from '../cache';
+import { hasTranslationText } from '../translation-result';
 import { isLikelyAlreadyTarget } from '../provider';
 import { translateBatchViaPort, isAbortError } from '../messaging';
 import { getUiMessage } from '../i18n';
@@ -606,7 +607,7 @@ export class ContentSession {
       const missTexts: string[] = [];
       jobs.forEach((job, i) => {
         const hit = cached[i];
-        if (hit) markSlot(job, hit);
+        if (hasTranslationText(hit)) markSlot(job, hit);
         else {
           missJobs.push(job);
           missTexts.push(job.text);
@@ -633,7 +634,7 @@ export class ContentSession {
           const fresh: { text: string; translation: string }[] = [];
           missJobs.forEach((job, i) => {
             const tr = translations[i];
-            if (tr) {
+            if (hasTranslationText(tr)) {
               markSlot(job, tr);
               fresh.push({ text: job.text, translation: tr });
             }
@@ -879,14 +880,14 @@ export class ContentSession {
    * Incremental re-index from MutationRecords: only scan added/changed roots,
    * drop disconnected hosts, and invalidate characterData hosts.
    */
-  private indexFromMutations(mutations: MutationRecord[]): void {
+  private indexFromMutations(mutations: MutationRecord[], revealedRoots: Element[] = []): void {
     if (!this.alive || !this.io) return;
     const t0 = performance.now();
 
     this.registry?.pruneDisconnected();
     this.refreshDiagnostics();
 
-    const delta = mutationIndexDelta(mutations, this.entries.keys());
+    const delta = mutationIndexDelta(mutations, this.entries.keys(), revealedRoots);
 
     for (const host of delta.removed) {
       this.dropEntry(host);
@@ -963,7 +964,7 @@ export class ContentSession {
       this.moTimer = null;
       const batch = this.pendingMutations;
       this.pendingMutations = [];
-      const reveals = dedupeNestedRoots([...this.pendingReveals].filter(root => root.isConnected));
+      const reveals = dedupeNestedRoots([...this.pendingReveals].filter(root => root.isConnected).map(revealContentRoot));
       this.pendingReveals.clear();
       if (!this.alive || !this.watching) return;
       // Attribute/animation changes do not invalidate translated source. Reuse

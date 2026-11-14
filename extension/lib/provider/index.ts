@@ -151,7 +151,11 @@ export async function translateTexts(
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
   try {
-    return parseTranslationArray(content, texts.length);
+    const translations = parseTranslationArray(content, texts.length);
+    // Keep valid siblings in a partial batch, but a wholly empty response must
+    // still fail (including single-text JSON mode) and enter the retry path.
+    if (!translations.some(text => text.trim())) throw new Error('empty translation response');
+    return translations;
   } catch (error) {
     // Cap bisect depth so a pathological parser cannot explode into O(n) serial
     // LLM calls beyond a fixed budget (2^depth leaves).

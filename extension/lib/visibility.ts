@@ -1,9 +1,9 @@
-import { DONE, EDITABLE, OURS_SEL, P } from './dom-const';
+import { P, VISIBILITY_ATTRIBUTES } from './dom-const';
+import { isPageVisibilityTarget } from './dom-guards';
 
 /** Only page-owned, untranslated subtrees can expose new source text. */
 export function isVisibilityTarget(target: EventTarget | null): target is Element {
-  return target instanceof Element && target.isConnected
-    && !target.closest(`${OURS_SEL}, ${EDITABLE}, [${DONE}]`);
+  return target instanceof Element && isPageVisibilityTarget(target);
 }
 
 export function isVisibilityMutation(mutation: MutationRecord): boolean {
@@ -11,6 +11,6 @@ export function isVisibilityMutation(mutation: MutationRecord): boolean {
   const name = mutation.attributeName ?? '';
   // Custom data attributes commonly drive CSS reveal animations. Extension
   // bookkeeping must never schedule another collection pass.
-  return ['class', 'style', 'hidden', 'open', 'aria-hidden'].includes(name)
+  return VISIBILITY_ATTRIBUTES.includes(name)
     || (name.startsWith('data-') && !name.startsWith(`data-${P}-`));
 }
