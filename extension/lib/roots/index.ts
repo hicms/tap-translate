@@ -7,6 +7,8 @@
  * - Cross-origin / opaque frames are reported honestly as unsupported barriers.
  */
 
+import { isVisibilityMutation, isVisibilityTarget } from '../visibility';
+
 export type WatchRoot = Document | ShadowRoot | Element;
 
 export interface FrameBarrier {
@@ -105,10 +107,18 @@ export class RootRegistry {
   private readonly onMutations: MutationHandler;
   private readonly onRootsChanged: RootsChangedHandler | null;
   private disposed = false;
+  private readonly onVisibilityChange: ((root: Element) => void) | null;
+  private readonly onRevealEnd = (event: Event): void => {
+    if (!this.disposed && isVisibilityTarget(event.target)) {
+      this.onVisibilityChange?.(event.target);
+    }
+  };
 
-  constructor(onMutations: MutationHandler, onRootsChanged?: RootsChangedHandler) {
+  constructor(onMutations: MutationHandler, onRootsChanged?: RootsChangedHandler,
+    onVisibilityChange?: (root: Element) => void) {
     this.onMutations = onMutations;
     this.onRootsChanged = onRootsChanged ?? null;
+    this.onVisibilityChange = onVisibilityChange ?? null;
   }
 
   get size(): number {
@@ -139,11 +149,17 @@ export class RootRegistry {
     if (this.disposed || this.watchers.has(root)) return false;
     const mo = new MutationObserver((mutations) => {
       if (this.disposed) return;
+      mutations = mutations.filter(m => m.type !== 'attributes' || isVisibilityMutation(m));
+      if (!mutations.length) return;
       const newly = this.discoverFromMutations(mutations);
       if (newly.length) this.onRootsChanged?.(newly);
       this.onMutations(mutations, root);
     });
-    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true });
+    // A delayed/stepped animation can still be fully transparent when its
+    // triggering attribute is first collected. Retry after it settles too.
+    root.addEventListener('transitionend', this.onRevealEnd, true);
+    root.addEventListener('animationend', this.onRevealEnd, true);
     this.watchers.set(root, mo);
     return true;
   }
@@ -186,6 +202,8 @@ export class RootRegistry {
             : (root as Element).isConnected;
       if (!alive) {
         mo.disconnect();
+        root.removeEventListener('transitionend', this.onRevealEnd, true);
+        root.removeEventListener('animationend', this.onRevealEnd, true);
         this.watchers.delete(root);
       }
     }
@@ -193,7 +211,11 @@ export class RootRegistry {
 
   dispose(): void {
     this.disposed = true;
-    for (const mo of this.watchers.values()) mo.disconnect();
+    for (const [root, mo] of this.watchers) {
+      mo.disconnect();
+      root.removeEventListener('transitionend', this.onRevealEnd, true);
+      root.removeEventListener('animationend', this.onRevealEnd, true);
+    }
     this.watchers.clear();
   }
 }

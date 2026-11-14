@@ -36,12 +36,13 @@ export const SHELL = `data-${P}-shell`;
 export const INLINE_MAX = 100;
 
 export const SKIP = 'footer, [role="contentinfo"], form, fieldset';
-export const CHROME = 'body > header, [role="banner"]';
+/** Page headers participate in compact navigation translation. */
+export const PAGE_HEADER = 'body > header, [role="banner"]';
 export const NAV =
-  'nav, aside, [role="navigation"], [role="menubar"], [role="menu"], [role="tree"], [role="complementary"]';
+  `${PAGE_HEADER}, nav, aside, [role="navigation"], [role="menubar"], [role="menu"], [role="tree"], [role="complementary"]`;
 /** Strict chrome (menus / TOC) — excludes prose-heavy asides handled by the main passes. */
 export const NAV_CHROME =
-  'nav, [role="navigation"], [role="menubar"], [role="menu"], [role="tree"]';
+  `${PAGE_HEADER}, nav, [role="navigation"], [role="menubar"], [role="menu"], [role="tree"]`;
 export const PAGE_NAV =
   '.rst-content [role="navigation"], main [role="navigation"], article [role="navigation"], [role="main"] [role="navigation"], .wy-breadcrumbs, .breadcrumbs, nav[aria-label*="breadcrumb" i]';
 export const PAGE_NAV_EL = 'div, p, li, a[href], [role="heading"], h1, h2, h3, h4, h5, h6';

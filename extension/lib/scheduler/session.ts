@@ -1,6 +1,6 @@
 import { installContentPolicy } from '../collector/content-policy';
 import type { PublicSessionConfig, TranslateStatus, TranslationPayload, TranslationUnit } from '../types';
-import { collectUnits, collectUnitsAsync, mutationHasNewContent, mutationIndexDelta } from '../collector';
+import { collectUnits, collectUnitsAsync, dedupeNestedRoots, mutationHasNewContent, mutationIndexDelta } from '../collector';
 import { yieldToMain } from '../runtime/yield';
 import {
   renderBatch,
@@ -148,6 +148,7 @@ export class ContentSession {
   private registry: RootRegistry | null = null;
   private moTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingMutations: MutationRecord[] = [];
+  private pendingReveals = new Set<Element>();
   private watching = false;
   /** True while awaiting the first viewport drain — longer render coalesce. */
   private initialDrainActive = false;
@@ -264,6 +265,7 @@ export class ContentSession {
     if (this.moTimer) clearTimeout(this.moTimer);
     this.moTimer = null;
     this.pendingMutations = [];
+    this.pendingReveals.clear();
     if (this.flushTimer) clearTimeout(this.flushTimer);
     this.flushTimer = null;
     for (const entry of this.entries.values()) {
@@ -345,6 +347,7 @@ export class ContentSession {
     if (this.moTimer) clearTimeout(this.moTimer);
     this.moTimer = null;
     this.pendingMutations = [];
+    this.pendingReveals.clear();
     this.io = null;
     this.initialCheck?.();
     this.initialCheck = null;
@@ -931,39 +934,59 @@ export class ContentSession {
     this.registry = new RootRegistry(
       (mutations) => {
         if (!this.alive) return;
-        this.pendingMutations.push(...mutations);
-        if (this.moTimer) clearTimeout(this.moTimer);
-        this.moTimer = setTimeout(() => {
-          this.moTimer = null;
-          const batch = this.pendingMutations;
-          this.pendingMutations = [];
-          if (!this.alive || !batch.length) return;
-          const lateShadows = this.registry?.rescan(document) ?? [];
-          if (lateShadows.length) this.ignoreFloating(this.indexScopes(lateShadows));
-          if (mutationHasNewContent(batch) || lateShadows.length) {
-            if (mutationHasNewContent(batch)) this.indexFromMutations(batch);
-            else this.refreshDiagnostics();
-            return;
-          }
-          let pruned = false;
-          for (const host of Array.from(this.entries.keys())) {
-            if (!host.isConnected) {
-              this.dropEntry(host);
-              pruned = true;
-            }
-          }
-          this.registry?.pruneDisconnected();
-          if (pruned) this.checkSettle();
-        }, 320);
+        for (const mutation of mutations) {
+          if (mutation.type === 'attributes') this.pendingReveals.add(mutation.target as Element);
+          else this.pendingMutations.push(mutation);
+        }
+        this.scheduleMutationIndex();
       },
       (addedRoots) => {
         if (!this.alive) return;
         this.ignoreFloating(this.indexScopes(addedRoots));
         this.refreshDiagnostics();
       },
+      (root) => {
+        if (!this.alive) return;
+        this.pendingReveals.add(root);
+        this.scheduleMutationIndex();
+      },
     );
     this.registry.bootstrap(document);
     this.refreshDiagnostics();
+  }
+
+  private scheduleMutationIndex(): void {
+    // A fixed coalescing window prevents continuous scroll/style mutations
+    // from postponing discovery indefinitely.
+    if (this.moTimer) return;
+    this.moTimer = setTimeout(() => {
+      this.moTimer = null;
+      const batch = this.pendingMutations;
+      this.pendingMutations = [];
+      const reveals = dedupeNestedRoots([...this.pendingReveals].filter(root => root.isConnected));
+      this.pendingReveals.clear();
+      if (!this.alive || !this.watching) return;
+      // Attribute/animation changes do not invalidate translated source. Reuse
+      // the cooperative index and existing host deduplication for new units.
+      if (reveals.length) this.ignoreFloating(this.indexScopes(reveals));
+      if (!batch.length) return;
+      const lateShadows = this.registry?.rescan(document) ?? [];
+      if (lateShadows.length) this.ignoreFloating(this.indexScopes(lateShadows));
+      if (mutationHasNewContent(batch)) {
+        this.indexFromMutations(batch);
+        return;
+      }
+      if (lateShadows.length) this.refreshDiagnostics();
+      let pruned = false;
+      for (const host of Array.from(this.entries.keys())) {
+        if (!host.isConnected) {
+          this.dropEntry(host);
+          pruned = true;
+        }
+      }
+      this.registry?.pruneDisconnected();
+      if (pruned) this.checkSettle();
+    }, 320);
   }
 
   private awaitInitialDrain(): Promise<void> {

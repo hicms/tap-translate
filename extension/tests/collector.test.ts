@@ -8,6 +8,25 @@ afterEach(() => {
 });
 
 describe('collectUnits nested dedup', () => {
+  it.each(['header', 'div role="banner"'])('collects top navigation in %s once, including direct links', (tag) => {
+    document.body.innerHTML = `<${tag}>
+      <a href="/" aria-label="Brand home"><svg><title>Brand logo</title></svg></a>
+      <nav><ul><li><a href="/research">Research &amp; Blog</a></li></ul>
+        <a href="/enterprise">For Enterprises</a></nav>
+      <a href="/contact">Get data</a>
+      <span translate="no">BrandName</span>
+      <span hidden>Hidden mobile menu</span>
+      <form><input value="Search"><span>Search helper</span></form>
+    </${tag.split(' ')[0]}>
+    <footer><nav><a href="/privacy">Privacy policy</a></nav></footer>`;
+    const units = collectUnits();
+    expect(units.map(unit => unit.text).sort()).toEqual(['For Enterprises', 'Get data', 'Research & Blog']);
+    expect(units.every(unit => unit.kind === 'nav')).toBe(true);
+    expect(units.every(unit => unit.el.matches('a[href]'))).toBe(true);
+    for (const unit of units) unit.el.setAttribute(DONE, 'true');
+    expect(collectUnits()).toEqual([]);
+  });
+
   // Regression: RTD/Sphinx sidebars nest the caption text inside a span,
   // e.g. <p class="caption"><span class="caption-text">Getting Started</span></p>.
   // Both the <p> and the <span> used to be collected as separate units, so the
@@ -297,6 +316,20 @@ describe('incremental mutation index', () => {
     const units = collectUnits(scope);
     expect(units.map((u) => u.el.id)).toEqual(['new']);
     expect(units.every((u) => u.text.includes('Fresh'))).toBe(true);
+  });
+
+  it('attribute reveals add newly visible content without invalidating known hosts', async () => {
+    document.body.innerHTML = `<main><p id="known">Existing visible paragraph</p>
+      <section id="reveal" style="opacity:0"><p id="new">Newly revealed paragraph</p></section></main>`;
+    const known = collectUnits().map(unit => unit.el);
+    expect(known.map(el => el.id)).toEqual(['known']);
+    const mutations = await captureMutations(() => {
+      document.getElementById('reveal')!.setAttribute('style', 'opacity:1');
+    });
+    expect(mutationHasNewContent(mutations)).toBe(true);
+    const delta = mutationIndexDelta(mutations, known);
+    expect(delta.added.map(unit => unit.el.id)).toEqual(['new']);
+    expect(delta.invalidated).toEqual([]);
   });
 
   it('mutationIndexDelta adds units under inserted subtrees only', async () => {
@@ -640,7 +673,7 @@ async function captureMutations(mutate: () => void): Promise<MutationRecord[]> {
     const mo = new MutationObserver((batch) => {
       records.push(...batch);
     });
-    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
     mutate();
     queueMicrotask(() => {
       mo.disconnect();

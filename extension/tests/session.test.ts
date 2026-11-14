@@ -190,6 +190,41 @@ describe('ContentSession scheduling state machine', () => {
     vi.useRealTimers();
   });
 
+  it.each(['bilingual', 'replace'] as const)('discovers revealed subtrees once in %s mode and stops on pause', async (mode) => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<main>
+      <section id="reveal" style="opacity:0"><p>Previously transparent paragraph.</p></section>
+      <section id="closed" hidden><p>Previously hidden paragraph.</p></section>
+    </main>`;
+    vi.mocked(translateBatchViaPort).mockImplementation(async texts => texts.map(text => `译:${text}`));
+    const session = new ContentSession(config({ mode }));
+    try {
+      await session.start();
+      expect(session.status().total).toBe(0);
+      const reveal = document.getElementById('reveal')!;
+      reveal.setAttribute('style', 'opacity:1');
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(reveal.querySelector('p')?.getAttribute('data-tap-translate-done')).toBe('true');
+      expect(session.status().count).toBe(1);
+      const calls = vi.mocked(translateBatchViaPort).mock.calls.length;
+      reveal.setAttribute('data-revealed', '');
+      reveal.dispatchEvent(new Event('transitionend', { bubbles: true }));
+      reveal.dispatchEvent(new Event('animationend', { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(vi.mocked(translateBatchViaPort)).toHaveBeenCalledTimes(calls);
+      expect(session.status().total).toBe(1);
+      session.pause();
+      document.getElementById('closed')!.removeAttribute('hidden');
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(vi.mocked(translateBatchViaPort)).toHaveBeenCalledTimes(calls);
+      session.resumeWatch();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(session.status().count).toBe(2);
+    } finally {
+      session.dispose('stop');
+    }
+  });
+
   it.each(['AUTH_INVALID', 'MODEL_PARAMETERS_INVALID'] as const)('sends %s straight to terminal (no auto retry)', async (code) => {
     vi.useFakeTimers();
     paragraphs(1);

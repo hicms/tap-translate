@@ -13,6 +13,96 @@ import {
 // and XSS-safe text rendering — all on loopback fixtures (no live sites).
 
 test.describe('DOM lab fixtures', () => {
+  for (const mode of ['bilingual', 'replace'] as const) {
+    test(`top header navigation translates without losing links or icons (${mode})`, async ({ extContext, extensionId, sw }) => {
+      const mock = await startMockServer();
+      const translations: Record<string, string> = {
+        'Research & Blog': '研究与博客', 'Our Products': '我们的产品', 'Get data': '获取数据',
+      };
+      const sources: string[] = [];
+      mock.setTranslator(source => { sources.push(source); return translations[source] ?? `译:${source}`; });
+      try {
+        await seedSettings(extContext, extensionId, { apiBase: mock.apiBase });
+        const page = await extContext.newPage();
+        await page.goto(mock.fixtureUrl('article.html'));
+        await page.evaluate(() => {
+          document.body.innerHTML = `<header style="display:flex;flex-wrap:wrap;gap:16px;font:16px/24px Arial">
+            <a id="brand" href="#home" aria-label="Brand home"><svg width="24" height="24"><title>Brand logo</title><circle cx="12" cy="12" r="10"/></svg></a>
+            <nav style="display:flex;flex-wrap:wrap;gap:16px">
+              <ul style="display:flex;list-style:none;margin:0;padding:0"><li><a id="research" href="#research">Research &amp; Blog</a></li></ul>
+              <a id="products" href="#products">Our Products</a>
+            </nav>
+            <a id="contact" href="#contact" style="display:inline-flex;align-items:center;gap:8px;background:#222;color:white;padding:8px 16px;border-radius:24px">Get data<svg width="16" height="16" aria-hidden="true"><path d="M1 8h14" stroke="currentColor"/></svg></a>
+            <span translate="no">BrandName</span><span hidden>Hidden mobile menu</span>
+          </header><main><p>Page content remains available for translation.</p></main>`;
+          document.getElementById('contact')!.addEventListener('click', () => {
+            document.getElementById('contact')!.setAttribute('data-clicked', 'true');
+          });
+        });
+        const brand = await page.locator('#brand').innerHTML();
+        const tabId = await getTabId(page, sw);
+        expect((await translateTab(sw, tabId, mode)).success).toBeTruthy();
+        for (const [id, label] of [['research', '研究与博客'], ['products', '我们的产品'], ['contact', '获取数据']]) {
+          await expect(page.locator(`#${id}`)).toContainText(label);
+        }
+        expect(await page.locator('#brand').innerHTML()).toBe(brand);
+        await expect(page.locator('#contact svg')).toHaveCount(1);
+        await page.locator('#contact').click();
+        await expect(page.locator('#contact')).toHaveAttribute('data-clicked', 'true');
+        await expect(page).toHaveURL(/#contact$/);
+        for (const width of [1280, 390]) {
+          await page.setViewportSize({ width, height: 800 });
+          const layout = await page.locator('header').evaluate(el => {
+            const links = ['research', 'products', 'contact'].map(id => document.getElementById(id)!);
+            return { overflow: el.scrollWidth > el.clientWidth + 1,
+              linksFit: links.every(link => link.scrollWidth <= link.clientWidth + 1 || getComputedStyle(link).display === 'inline') };
+          });
+          expect(layout).toEqual({ overflow: false, linksFit: true });
+        }
+        for (const source of Object.keys(translations)) expect(sources.filter(text => text === source)).toHaveLength(1);
+        expect(sources.join(' ')).not.toMatch(/Brand logo|BrandName|Hidden mobile menu/);
+        await stopWatchTab(sw, tabId);
+      } finally {
+        await mock.close();
+      }
+    });
+  }
+
+  for (const mode of ['bilingual', 'replace'] as const) {
+    test(`scroll reveal and delayed animations translate once (${mode})`, async ({ extContext, extensionId, sw }) => {
+      const mock = await startMockServer();
+      const sources: string[] = [];
+      mock.setTranslator(source => { sources.push(source); return `译:${source}`; });
+      try {
+        await seedSettings(extContext, extensionId, { apiBase: mock.apiBase });
+        const page = await extContext.newPage();
+        await page.goto(mock.fixtureUrl('lab-reveal.html'));
+        const tabId = await getTabId(page, sw);
+        expect((await translateTab(sw, tabId, mode)).success).toBeTruthy();
+        await expect(page.locator('#intro')).toHaveAttribute('data-tap-translate-done', 'true');
+        expect(sources.some(text => text.includes('Professional Domains'))).toBe(false);
+        expect(sources.some(text => text.includes('Deep Research'))).toBe(false);
+        await page.locator('#ordinary').scrollIntoViewIfNeeded();
+        await expect(page.locator('#ordinary h2')).toHaveAttribute('data-tap-translate-done', 'true');
+        await expect(page.locator('#delayed h2')).toHaveAttribute('data-tap-translate-done', 'true');
+        await expect(page.locator('#delayed p')).toHaveAttribute('data-tap-translate-done', 'true');
+        expect(sources.filter(text => text === 'Professional Domains')).toHaveLength(1);
+        expect(sources.filter(text => text === 'Deep Research')).toHaveLength(1);
+        expect(sources.some(text => text.includes('hidden paragraph'))).toBe(false);
+        await page.locator('#intro').scrollIntoViewIfNeeded();
+        await page.locator('#ordinary').scrollIntoViewIfNeeded();
+        // A second page-owned reveal signal must not duplicate finished work.
+        await page.locator('#ordinary').evaluate(el => el.setAttribute('data-revealed', 'again'));
+        await page.waitForTimeout(1_000);
+        expect(sources.filter(text => text === 'Professional Domains')).toHaveLength(1);
+        expect(sources.filter(text => text === 'Deep Research')).toHaveLength(1);
+        await stopWatchTab(sw, tabId);
+      } finally {
+        await mock.close();
+      }
+    });
+  }
+
   test('open shadow root content is translated', async ({ extContext, extensionId, sw }) => {
     const mock = await startMockServer();
     try {

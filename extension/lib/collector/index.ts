@@ -1,8 +1,8 @@
 import type { TranslationUnit, UnitKind } from '../types';
 import {
-  AUX_NAV, BLOCKS, CHROME, CLS_BLOCK, CLS_ERR, DONE, EDITABLE,
+  AUX_NAV, BLOCKS, CLS_BLOCK, CLS_ERR, DONE, EDITABLE,
   INLINE_HOST, INLINE_MAX, INTERACTIVE, NAV, NAV_CHROME, NO_TEXT, OURS_SEL,
-  PAGE_NAV, PAGE_NAV_EL, SKIP,
+  PAGE_HEADER, PAGE_NAV, PAGE_NAV_EL, SKIP,
 } from '../dom-const';
 import { isCompactControlHost } from '../dom-role';
 import { isA11yHidden as isA11y, isOursElement } from '../dom-guards';
@@ -13,6 +13,7 @@ import {
   siteContentRoot, siteContentSelector,
 } from './content-policy';
 import { needsRichSlots } from './rich-policy';
+import { isVisibilityMutation } from '../visibility';
 
 export { isA11yHidden, isOursElement } from '../dom-guards';
 
@@ -79,6 +80,7 @@ async function withCollectCacheAsync<T>(fn: () => Promise<T>): Promise<T> {
 
 export function mutationHasNewContent(mutations: MutationRecord[]): boolean {
   for (const m of mutations) {
+    if (isVisibilityMutation(m)) return true;
     if (m.type === 'characterData') {
       const text = m.target as Text;
       if (isReplacementWrite(text)) continue;
@@ -129,6 +131,10 @@ export function collectMutationRoots(mutations: MutationRecord[]): Element[] {
   const roots = new Set<Element>();
 
   for (const m of mutations) {
+    if (isVisibilityMutation(m)) {
+      roots.add(m.target as Element);
+      continue;
+    }
     if (m.type === 'characterData') {
       if (isReplacementWrite(m.target as Text)) continue;
       const p = (m.target as Text).parentElement;
@@ -274,7 +280,7 @@ function isSupplementaryProseRegion(region: Element): boolean {
 }
 
 function inSkip(el: Element): boolean {
-  return !!el.closest(SKIP) || !!el.closest(CHROME);
+  return !!el.closest(SKIP);
 }
 function inAuxNav(el: Element): boolean {
   return !!el.closest(AUX_NAV);
@@ -429,6 +435,8 @@ function hasTranslatableChild(el: Element): boolean {
 
 function isTopNavLink(el: Element, region: Element | null): boolean {
   if (!el.matches('a[href]')) return true;
+  // Header menus and CTAs often use flex links without a surrounding list.
+  if (el.closest(PAGE_HEADER)) return true;
   if (region?.matches('aside')) return true;
   const li = el.parentElement;
   return li?.tagName === 'LI' && li.firstElementChild === el;

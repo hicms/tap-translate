@@ -68,6 +68,40 @@ describe('shadow / frame root helpers', () => {
     expect(registry.size).toBe(0);
   });
 
+  it('watches reveal attributes and animation completion, ignores extension writes and cleans up', async () => {
+    document.body.innerHTML = `<section id="reveal"><p>Newly visible prose</p></section>
+      <p data-tap-translate-done="true" id="done">Translated prose</p>
+      <span class="tap-translate-loading" id="loading"></span>`;
+    const onMutations = vi.fn();
+    const onReveal = vi.fn();
+    const registry = new RootRegistry(onMutations, undefined, onReveal);
+    registry.bootstrap(document);
+    const reveal = document.getElementById('reveal')!;
+    try {
+      reveal.setAttribute('data-revealed', '');
+      await Promise.resolve();
+      expect(onMutations).toHaveBeenCalledTimes(1);
+      expect(onMutations.mock.calls[0][0][0].attributeName).toBe('data-revealed');
+      onMutations.mockClear();
+      reveal.setAttribute('data-tap-translate-shell', '20');
+      document.getElementById('done')!.setAttribute('style', 'min-height:20px');
+      document.getElementById('loading')!.setAttribute('style', 'opacity:1');
+      await Promise.resolve();
+      expect(onMutations).not.toHaveBeenCalled();
+      reveal.dispatchEvent(new Event('animationend', { bubbles: true }));
+      expect(onReveal).toHaveBeenCalledWith(reveal);
+      registry.dispose();
+      onReveal.mockClear();
+      reveal.dispatchEvent(new Event('transitionend', { bubbles: true }));
+      reveal.setAttribute('class', 'visible');
+      await Promise.resolve();
+      expect(onReveal).not.toHaveBeenCalled();
+      expect(onMutations).not.toHaveBeenCalled();
+    } finally {
+      registry.dispose();
+    }
+  });
+
   it('RootRegistry discovers shadow roots added after bootstrap', async () => {
     const added: unknown[] = [];
     const registry = new RootRegistry(

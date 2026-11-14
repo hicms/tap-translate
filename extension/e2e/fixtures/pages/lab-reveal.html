@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Scroll reveal translation regression</title>
+  <style>
+    body { max-width: 800px; margin: 40px auto; font: 20px/1.6 sans-serif; }
+    .spacer { height: 140vh; }
+    [data-reveal] { opacity: 0; }
+    [data-reveal][data-revealed] { opacity: 1; transition: opacity 200ms; }
+    #delayed[data-revealed] { animation: reveal 200ms 800ms both; }
+    @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body><main>
+  <h1>Scroll reveal translation regression</h1>
+  <p id="intro">This paragraph is visible when translation starts.</p>
+  <div class="spacer"></div>
+  <section id="ordinary" data-reveal><h2>Professional Domains</h2><p>Expert knowledge across medicine, law, finance and engineering.</p></section>
+  <section id="delayed" data-reveal><h2>Deep Research</h2><p>Evidence gathering and synthesis across multiple sources.</p></section>
+  <section hidden id="hidden"><p>This hidden paragraph must stay untranslated.</p></section>
+  <div class="spacer"></div>
+</main><script>
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      entry.target.setAttribute('data-revealed', '');
+      observer.unobserve(entry.target);
+    }
+  });
+  document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+</script></body>
+</html>
