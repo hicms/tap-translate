@@ -37,9 +37,10 @@ export const INLINE_MAX = 100;
 /** Attributes that can reveal existing text without inserting DOM nodes. */
 export const VISIBILITY_ATTRIBUTES = ['class', 'style', 'hidden', 'aria-hidden', 'open'];
 
-export const SKIP = 'footer, [role="contentinfo"], form, fieldset';
+export const SKIP = 'form, fieldset';
 /** Page headers participate in compact navigation translation. */
 export const PAGE_HEADER = 'body > header, [role="banner"]';
+export const PAGE_FOOTER = 'footer, [role="contentinfo"]';
 export const NAV =
   `${PAGE_HEADER}, nav, aside, [role="navigation"], [role="menubar"], [role="menu"], [role="tree"], [role="complementary"]`;
 /** Strict chrome (menus / TOC) — excludes prose-heavy asides handled by the main passes. */
@@ -48,8 +49,7 @@ export const NAV_CHROME =
 export const PAGE_NAV =
   '.rst-content [role="navigation"], main [role="navigation"], article [role="navigation"], [role="main"] [role="navigation"], .wy-breadcrumbs, .breadcrumbs, nav[aria-label*="breadcrumb" i]';
 export const PAGE_NAV_EL = 'div, p, li, a[href], [role="heading"], h1, h2, h3, h4, h5, h6';
-export const AUX_NAV =
-  '.rst-footer-buttons, .prev-next-footer, footer nav, [role="contentinfo"] nav, [role="contentinfo"] [role="navigation"]';
+export const AUX_NAV = '.rst-footer-buttons, .prev-next-footer';
 export const BLOCKS =
   'p, h1, h2, h3, h4, h5, h6, li, blockquote, td, th, dd, dt, figcaption, caption, article, [role="heading"], [role="article"], [role="listitem"]';
 export const INLINE_HOST =
@@ -63,7 +63,7 @@ export const INTERACTIVE =
 // excluding it also keeps rich-slot parity with the skeleton (renderer/rich).
 export const NO_TEXT = new Set([
   'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT',
-  'BUTTON', 'SVG', 'MATH', 'IFRAME', 'CANVAS', 'VIDEO', 'AUDIO',
+  'SVG', 'MATH', 'IFRAME', 'CANVAS', 'VIDEO', 'AUDIO',
   'KBD', 'VAR', 'SAMP', 'TIME', 'OBJECT', 'EMBED', 'APPLET', 'FRAME', 'FRAMESET',
 ]);
 

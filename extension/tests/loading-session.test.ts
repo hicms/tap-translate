@@ -285,6 +285,7 @@ describe('paragraph loading feedback', () => {
   });
 
   it.each(['bilingual', 'replace'] as const)('removes feedback for unchanged results in %s mode and skips already-target text', async mode => {
+    document.querySelector('#first')!.textContent = 'Remotion';
     const original = document.querySelector('#first')!.firstChild;
     document.querySelector('#second')!.textContent = '这段文字已经是中文，不需要再次翻译。';
     start({ mode });
@@ -295,7 +296,8 @@ describe('paragraph loading feedback', () => {
     expect(document.querySelector('.tap-translate-loading')).toBeNull();
     expect(document.querySelector('.tap-translate-target')).toBeNull();
     expect(document.querySelector('#first')!.firstChild).toBe(original);
-    expect(original!.textContent).toBe('Read the article before continuing.');
+    expect(original!.textContent).toBe('Remotion');
+    expect(requests).toHaveLength(1);
   });
 
   it.each([[], [''], [' \t\n\u00a0'], ['\u200b\u200e\u2060']].map(results => ({ results })))('keeps source text and retries an empty/missing response: $results', async ({ results }) => {

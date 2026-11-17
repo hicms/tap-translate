@@ -38,18 +38,18 @@ const SAFE_GLOBAL_ATTRS = new Set(['lang', 'dir', 'title']);
 export function buildSafeRichSkeleton(source: HTMLElement): HTMLElement {
   const wrap = document.createElement('div');
   wrap.setAttribute('data-tap-translate-rich-skel', 'true');
-  appendSafeChildren(source, wrap);
+  appendSafeChildren(source, wrap, source);
   registerContentSkeleton(wrap);
   return wrap;
 }
 
-function appendSafeChildren(source: ParentNode, target: ParentNode): void {
+function appendSafeChildren(source: ParentNode, target: ParentNode, host: Element): void {
   for (const child of Array.from(source.childNodes)) {
-    appendSafeNode(child, target);
+    appendSafeNode(child, target, host);
   }
 }
 
-function appendSafeNode(node: Node, target: ParentNode): void {
+function appendSafeNode(node: Node, target: ParentNode, host: Element): void {
   if (node.nodeType === Node.TEXT_NODE) {
     target.appendChild(document.createTextNode(node.nodeValue ?? ''));
     return;
@@ -78,14 +78,14 @@ function appendSafeNode(node: Node, target: ParentNode): void {
     return;
   }
   if (UNWRAP_TAGS.has(tag)) {
-    if (isPreservedElement(el)) {
+    if (isPreservedElement(el, host)) {
       // Keep the exclusion boundary while removing the interactive/form tag.
       const token = document.createElement('span');
       token.setAttribute('translate', 'no');
-      appendSafeChildren(el, token);
+      appendSafeChildren(el, token, host);
       target.appendChild(token);
     } else {
-      appendSafeChildren(el, target);
+      appendSafeChildren(el, target, host);
     }
     return;
   }
@@ -102,15 +102,15 @@ function appendSafeNode(node: Node, target: ParentNode): void {
     neu = document.createElement(tag.includes('-') ? tag.toLowerCase() : tag.toLowerCase());
   } catch {
     // Unknown / invalid tag — unwrap children to keep text.
-    appendSafeChildren(el, target);
+    appendSafeChildren(el, target, host);
     return;
   }
 
   copySafeAttributes(el, neu);
   // Evaluate against the source: identity classes/data attributes are stripped
   // below. Retain only a safe semantic marker so slot filling keeps the token.
-  if (isPreservedElement(el)) neu.setAttribute('translate', 'no');
-  appendSafeChildren(el, neu);
+  if (isPreservedElement(el, host)) neu.setAttribute('translate', 'no');
+  appendSafeChildren(el, neu, host);
   target.appendChild(neu);
 }
 

@@ -115,6 +115,7 @@
   "errTimeout": {"message": "Время перевода истекло."},
   "errUnavailable": {"message": "Сервис перевода недоступен."},
   "errMalformed": {"message": "Ответ получен, но его нельзя использовать."},
+  "errUntranslated": {"message": "Перевод не получен."},
   "errPageRestricted": {"message": "Этот тип страницы нельзя перевести (ограничение браузера)."},
   "errPageUnsupported": {"message": "Эта страница недоступна для перевода."},
   "errSessionCancelled": {"message": "Перевод отменён."},

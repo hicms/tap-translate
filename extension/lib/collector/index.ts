@@ -2,7 +2,7 @@ import type { TranslationUnit, UnitKind } from '../types';
 import {
   AUX_NAV, BLOCKS, CLS_BLOCK, CLS_ERR, DONE, EDITABLE,
   INLINE_HOST, INLINE_MAX, INTERACTIVE, NAV, NAV_CHROME, NO_TEXT, OURS_SEL,
-  PAGE_HEADER, PAGE_NAV, PAGE_NAV_EL, SKIP,
+  PAGE_FOOTER, PAGE_HEADER, PAGE_NAV, PAGE_NAV_EL, SKIP,
 } from '../dom-const';
 import { isCompactControlHost } from '../dom-role';
 import { isA11yHidden as isA11y, isOursElement, isPageVisibilityTarget } from '../dom-guards';
@@ -439,7 +439,7 @@ function extractText(el: Element, nav = false): string {
   const vis = nav ? isVisible : inViewport;
   // Common case on article / perf pages: a block with only text nodes.
   if (!el.firstElementChild) {
-    if (isPreservedElement(el)) return '';
+    if (isPreservedElement(el, el)) return '';
     if (underDone(el) || el.closest(OURS_SEL) || el.closest(EDITABLE)) return '';
     if (!vis(el)) return '';
     return leafTextContent(el);
@@ -449,7 +449,7 @@ function extractText(el: Element, nav = false): string {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
       const p = (n as Text).parentElement;
-      if (!p || !el.contains(p) || isPreservedElement(p)) return NodeFilter.FILTER_REJECT;
+      if (!p || !el.contains(p) || isPreservedElement(p, el)) return NodeFilter.FILTER_REJECT;
       // DONE hosts keep their original text nodes; rejecting them stops a parent
       // (e.g. <li>) from being re-collected after a child <a> was translated.
       if (underDone(p) || p.closest(OURS_SEL) || p.closest(EDITABLE)) return NodeFilter.FILTER_REJECT;
@@ -494,8 +494,8 @@ function hasTranslatableChild(el: Element): boolean {
 
 function isTopNavLink(el: Element, region: Element | null): boolean {
   if (!el.matches('a[href]')) return true;
-  // Header menus and CTAs often use flex links without a surrounding list.
-  if (el.closest(PAGE_HEADER)) return true;
+  // Header and footer menus often use flex links without a surrounding list.
+  if (el.closest(`${PAGE_HEADER}, ${PAGE_FOOTER}`)) return true;
   if (region?.matches('aside')) return true;
   const li = el.parentElement;
   return li?.tagName === 'LI' && li.firstElementChild === el;
@@ -539,14 +539,14 @@ function isBlockLikeLayout(el: Element): boolean {
   );
 }
 
-function isBlockLink(el: Element): boolean {
+function isStandaloneLink(el: Element): boolean {
   if (!el.matches('a[href]') || inNav(el) || inSkip(el)) return false;
   if (el.closest(INLINE_HOST)) return false;
   if (skip(el)) return false;
   const text = extractText(el);
   if (!okText(text)) return false;
   const d = getComputedStyle(el).display;
-  return d === 'block' || d === 'flex' || d === 'grid' || d === 'inline-block' || text.length >= 30;
+  return !!el.closest(PAGE_FOOTER) || d === 'block' || d === 'flex' || d === 'grid' || d === 'inline-block' || text.length >= 30;
 }
 
 function hasInteractiveDescendant(el: Element, nav = false): boolean {
@@ -572,7 +572,7 @@ export function collectVisibleTextNodes(root: Element, nav = false): Text[] {
   const vis = nav ? isVisible : inViewport;
   // Leaf hosts: avoid TreeWalker setup for the common single-text-node case.
   if (!root.firstElementChild) {
-    if (isPreservedElement(root)) return [];
+    if (isPreservedElement(root, root)) return [];
     if (underDone(root) || root.closest(OURS_SEL) || root.closest(EDITABLE)) return [];
     if (!vis(root)) return [];
     const nodes: Text[] = [];
@@ -585,7 +585,7 @@ export function collectVisibleTextNodes(root: Element, nav = false): Text[] {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
       const p = (n as Text).parentElement;
-      if (!p || !root.contains(p) || isPreservedElement(p)) return NodeFilter.FILTER_REJECT;
+      if (!p || !root.contains(p) || isPreservedElement(p, root)) return NodeFilter.FILTER_REJECT;
       if (underDone(p) || p.closest(OURS_SEL) || p.closest(EDITABLE)) return NodeFilter.FILTER_REJECT;
       if (!vis(p) || !(n as Text).nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
@@ -605,7 +605,7 @@ export function collectSlotTextNodes(root: Element): Text[] {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
       const p = (n as Text).parentElement;
-      if (!p || !root.contains(p) || isPreservedElement(p)) return NodeFilter.FILTER_REJECT;
+      if (!p || !root.contains(p) || isPreservedElement(p, root)) return NodeFilter.FILTER_REJECT;
       if (p.closest(OURS_SEL) || p.closest(EDITABLE)) return NodeFilter.FILTER_REJECT;
       if (isA11y(p)) return NodeFilter.FILTER_REJECT;
       if (!(n as Text).nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
@@ -695,7 +695,7 @@ function tryCollectRichUnit(
   units: TranslationUnit[],
   nav = false,
 ): boolean {
-  if (nav || inNav(host)) return false;
+  if (nav || inNav(host) || (host.closest(PAGE_FOOTER) && host.querySelector(NAV_CHROME))) return false;
   if (!needsRichSlots(host)) return false;
   if (seen.has(host) || textCovered(host, seen, nav)) return false;
 
@@ -773,7 +773,7 @@ function classifyKind(el: Element, text: string): UnitKind {
 
   // Outside chrome, block-layout anchors are prose cards.
   if (el.matches('a[href]')) {
-    return isBlockLikeLayout(el) ? 'block' : 'inner';
+    return !el.closest(PAGE_FOOTER) && isBlockLikeLayout(el) ? 'block' : 'inner';
   }
 
   // Headings always get a bilingual newline under the title (not a mid-line suffix).
@@ -818,7 +818,7 @@ function* matchAll(scope: Element | ShadowRoot, selector: string): Iterable<Elem
 }
 
 function resolveCollectScope(root: ParentNode): Element | ShadowRoot | null {
-  if (root instanceof Element) return root.closest(READONLY_LEAF)?.parentElement ?? root;
+  if (root instanceof Element) return root.closest('button') ?? root.closest(READONLY_LEAF)?.parentElement ?? root;
   if (root instanceof Document) return root.body;
   if (root instanceof ShadowRoot) return root;
   return null;
@@ -866,9 +866,9 @@ function* collectPasses(
     units.push({ el: host, text, kind: host === leaf ? 'inner' : 'block', rich: { slots } });
   }
   const content = siteContentSelector(scope);
-  for (const el of matchAll(scope, content ? `${BLOCKS}, ${content}` : BLOCKS)) {
+  for (const el of matchAll(scope, content ? `${BLOCKS}, button, ${content}` : `${BLOCKS}, button`)) {
     yield;
-    if (inNav(el) || skip(el) || hasChildBlock(el)) continue;
+    if ((el.tagName !== 'BUTTON' && inNav(el)) || skip(el) || hasChildBlock(el)) continue;
     const splitNodes = splitTextNodes(el);
     if (splitNodes && !seen.has(el) && !splitNodes.some(node => seen.has(node))) {
       seen.add(el);
@@ -893,7 +893,7 @@ function* collectPasses(
 
   for (const el of matchAll(scope, 'a[href]')) {
     yield;
-    if (!isBlockLink(el) || seen.has(el) || textCovered(el, seen, false)) continue;
+    if (!isStandaloneLink(el) || seen.has(el) || textCovered(el, seen, false)) continue;
     seen.add(el);
     claimText(el, seen, false);
     const text = extractText(el);

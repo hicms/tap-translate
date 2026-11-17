@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLikelyAlreadyTarget } from '../lib/provider/lang';
+import { isLikelyAlreadyTarget, isLikelyForeignSentence } from '../lib/provider/lang';
 
 describe('isLikelyAlreadyTarget', () => {
   it('detects Chinese text as already zh-CN (zero-request skip)', () => {
@@ -40,5 +40,21 @@ describe('isLikelyAlreadyTarget', () => {
 
   it('empty text is not a target match', () => {
     expect(isLikelyAlreadyTarget('   ', 'zh-CN')).toBe(false);
+  });
+});
+
+describe('isLikelyForeignSentence', () => {
+  it('recognizes prose in a different script, including a short complete sentence', () => {
+    expect(isLikelyForeignSentence('Please log in.', 'zh-CN')).toBe(true);
+    expect(isLikelyForeignSentence('日本語の文章を中国語に翻訳します', 'zh-CN')).toBe(true);
+    expect(isLikelyForeignSentence('这里有一段用于测试的文字。', 'en')).toBe(true);
+  });
+
+  it('leaves names, machine tokens and ambiguous same-script text alone', () => {
+    expect(isLikelyForeignSentence('Remotion', 'zh-CN')).toBe(false);
+    expect(isLikelyForeignSentence('The New York Times', 'zh-CN')).toBe(false);
+    expect(isLikelyForeignSentence('https://example.com/foo-bar/new-video {user name} 20%', 'zh-CN')).toBe(false);
+    expect(isLikelyForeignSentence('欢迎使用 Remotion 视频应用。', 'zh-CN')).toBe(false);
+    expect(isLikelyForeignSentence('Hola a todos esta mañana.', 'en')).toBe(false);
   });
 });

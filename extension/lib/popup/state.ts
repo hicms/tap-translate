@@ -89,6 +89,7 @@ function asErrorCode(raw: string | null | undefined): TapTranslateErrorCode | nu
     'UPSTREAM_TIMEOUT',
     'UPSTREAM_UNAVAILABLE',
     'RESPONSE_MALFORMED',
+    'RESPONSE_UNTRANSLATED',
     'PAGE_RESTRICTED',
     'PAGE_UNSUPPORTED',
     'SESSION_CANCELLED',

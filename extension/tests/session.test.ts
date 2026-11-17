@@ -4,8 +4,9 @@ import { ContentSession, configChanged } from '../lib/scheduler/session';
 import { translatePage, restoreOriginal, getActiveSession } from '../lib/scheduler';
 import { translateBatchViaPort } from '../lib/messaging';
 import { TapTranslateError } from '../lib/errors';
-import { store } from '../lib/cache';
+import { lookup, store } from '../lib/cache';
 import type { PublicSessionConfig } from '../lib/types';
+import { untranslatedNotices as notices } from './fixtures/untranslated-notices';
 
 vi.mock('../lib/messaging', async () => {
   const errors = await vi.importActual<typeof import('../lib/errors')>('../lib/errors');
@@ -181,6 +182,7 @@ describe('ContentSession scheduling state machine', () => {
       } as DOMRect;
     };
     vi.mocked(translateBatchViaPort).mockReset();
+    vi.mocked(lookup).mockClear();
   });
 
   afterEach(() => {
@@ -340,6 +342,45 @@ describe('ContentSession scheduling state machine', () => {
       expect(await result).toMatchObject({ success: true, count: 1, failed: 0 });
       expect(session.status().translating).toBe(false);
       expect(document.body.textContent).toContain('恢复后的译文');
+    } finally {
+      session.dispose('stop');
+    }
+  });
+
+  it('repairs the three untranslated notices once, preserving names and good results', async () => {
+    vi.useFakeTimers();
+    const texts = [...notices, 'Remotion', 'Create a video with Remotion.'];
+    document.body.innerHTML = `<main>${texts.map((text, i) => `<p id="item-${i}">${text}</p>`).join('')}</main>`;
+    vi.mocked(lookup).mockImplementationOnce(async items => items.map(text => text === notices[2] ? text : null));
+    vi.mocked(store).mockClear();
+    vi.mocked(translateBatchViaPort)
+      .mockImplementationOnce(async items => items.map(text => text === texts[4] ? '用 Remotion 创建视频。' : text))
+      .mockImplementation(async ([text]) => {
+        if (text === notices[0]) return ['🎁 所有充值套餐额外赠送 10-15% 积分 🎁'];
+        return [text === notices[1] ? 'Không rõ' : text];
+      });
+    const session = new ContentSession(config({ batchSize: 8, mode: 'replace' }));
+    try {
+      const result = session.start();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await result).toMatchObject({ count: 3, failed: 2 });
+      const calls = vi.mocked(translateBatchViaPort).mock.calls.map(([items]) => items);
+      expect(calls[0]).toEqual([notices[0], notices[1], texts[3], texts[4]]);
+      expect(calls.slice(1)).toHaveLength(3);
+      for (const text of notices) expect(calls.slice(1)).toContainEqual([text]);
+      for (const [, options] of vi.mocked(translateBatchViaPort).mock.calls.slice(1)) {
+        expect(options).toMatchObject({ targetLang: 'zh-CN', singleAttempt: true });
+      }
+      expect(document.querySelector('#item-0')!.textContent).toContain('额外赠送');
+      for (const i of [1, 2]) {
+        expect(document.querySelector(`#item-${i}`)!.textContent).toContain(notices[i]);
+        expect(document.querySelector(`#item-${i} .tap-translate-error`)).not.toBeNull();
+      }
+      expect(document.querySelector('#item-3')!.textContent).toBe('Remotion');
+      expect(document.querySelector('#item-4')!.textContent).toBe('用 Remotion 创建视频。');
+      const stored = vi.mocked(store).mock.calls.flatMap(([entries]) => entries);
+      expect(stored.map(entry => entry.text)).toEqual(expect.arrayContaining([notices[0], texts[3], texts[4]]));
+      expect(stored.some(entry => notices.some(text => text === entry.text) && entry.text === entry.translation)).toBe(false);
     } finally {
       session.dispose('stop');
     }

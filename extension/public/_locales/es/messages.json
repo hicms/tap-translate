@@ -115,6 +115,7 @@
   "errTimeout": {"message": "Se agotó el tiempo de traducción."},
   "errUnavailable": {"message": "El servicio de traducción no está disponible."},
   "errMalformed": {"message": "Se recibió una respuesta, pero no se puede usar."},
+  "errUntranslated": {"message": "No se obtuvo una traducción."},
   "errPageRestricted": {"message": "Este tipo de página no se puede traducir (restringido por el navegador)."},
   "errPageUnsupported": {"message": "Esta página no está disponible para traducir."},
   "errSessionCancelled": {"message": "Se canceló la traducción."},

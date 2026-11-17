@@ -130,8 +130,7 @@ test.describe('translate main path', () => {
         expect((await translateTab(sw, tabId, 'replace')).success).toBeTruthy();
         await expect(page.locator('#route-label')).toHaveText('译:the documentation');
         await expect(page.locator('#action-label')).toHaveText('译:Open panel');
-        // Native controls are always protected by the shared content policy.
-        await expect(page.locator('#button-label')).toHaveText('Toggle panel');
+        await expect(page.locator('#button-label')).toHaveText('译:Toggle panel');
         await expect(page.locator('#route')).toBeFocused();
         const checkIdentity = () => page.evaluate(() => {
           const ids = ['route', 'route-label', 'action-label', 'toggle', 'button-label'];
@@ -155,7 +154,9 @@ test.describe('translate main path', () => {
 
         // A framework can continue updating its original Text reference.
         await page.locator('#route-label').evaluate((label) => { label.firstChild!.nodeValue = 'Updated documentation'; });
+        await page.locator('#button-label').evaluate((label) => { label.firstChild!.nodeValue = 'Toggle updated panel'; });
         await expect(page.locator('#route-label')).toHaveText('译:Updated documentation', { timeout: 15_000 });
+        await expect(page.locator('#button-label')).toHaveText('译:Toggle updated panel');
         expect(await checkIdentity()).toBe(true);
         const settledRequests = mock.getRequestCount();
         await page.waitForTimeout(1_000); // Detect observer feedback/retranslation loops.
@@ -166,7 +167,7 @@ test.describe('translate main path', () => {
         await reinjectFrame(sw, tabId);
         await restoreTab(sw, tabId);
         await expect(page.locator('#route-label')).toHaveText('Updated documentation');
-        await expect(page.locator('#button-label')).toHaveText('Toggle panel');
+        await expect(page.locator('#button-label')).toHaveText('Toggle updated panel');
         expect(await checkIdentity()).toBe(true);
         await page.locator('#button-label').click();
         await expect(page.locator('#panel')).toBeVisible();

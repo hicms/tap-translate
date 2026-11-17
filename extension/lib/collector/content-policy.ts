@@ -3,16 +3,17 @@ import { resolveContentPolicy, type SiteContentPolicy } from '../sites/policy';
 import type { SiteProfile } from '../sites/types';
 import type { SiteContentRule } from '../types';
 
-// Ancestor-aware: <pre><code><span> and <button><span> are also protected.
+// Ancestor-aware: <pre><code><span> and a form's controls are protected.
 const COMMON_IGNORE = [
   ...Array.from(NO_TEXT, tag => tag.toLowerCase()), EDITABLE,
-  '[contenteditable="plaintext-only"]', '[translate="no" i]', '.notranslate',
+  '[contenteditable="plaintext-only"]', '[translate="no" i]', '.notranslate', 'button[form]',
   '.tap-translate-target', '.tap-translate-error', '#tap-translate-overlay-host',
 ].join(', ');
 interface CompiledPolicy {
   content?: string;
   mode: SiteContentPolicy['content']['mode'];
   ignore: string;
+  ignoreInButton: string;
   matches: WeakMap<Node, boolean>;
 }
 const documents = new WeakMap<Document, CompiledPolicy>();
@@ -26,10 +27,12 @@ export function registerContentSkeleton(root: Element): void {
 /** Installed once after restoring the prior session, never for draft previews. */
 export function installContentPolicy(doc: Document, override?: SiteContentRule, profile?: SiteProfile | null): void {
   const policy = resolveContentPolicy(doc.location?.hostname ?? '', override, profile);
+  const ignore = [COMMON_IGNORE, ...policy.ignore].join(', ');
   documents.set(doc, {
     mode: policy.content.mode,
     content: policy.content.mode === 'selectors' ? policy.content.selectors.join(', ') : undefined,
-    ignore: [COMMON_IGNORE, ...policy.ignore].join(', '),
+    ignore: `${ignore}, button`,
+    ignoreInButton: ignore,
     matches: new WeakMap(),
   });
 }
@@ -72,13 +75,15 @@ export function siteContentRoot(el: Element): Element | null {
 /** Candidate scope only. Do not use on disconnected rich-text skeletons. */
 export function isContentCandidate(el: Element): boolean {
   const rules = rulesFor(el);
-  return !isPreservedElement(el) && (rules.mode === 'generic'
+  return !isPreservedElement(el, el) && (rules.mode === 'generic'
     || (rules.mode === 'selectors' && (!hasContentMatch(el, rules) || !!el.closest(rules.content!))));
 }
 
-/** Shared source/skeleton text boundary; deliberately independent of content scope. */
-export function isPreservedElement(el: Element): boolean {
-  return !!el.closest(skeletons.has(el.getRootNode()) ? COMMON_IGNORE : rulesFor(el).ignore);
+/** Generic collection owns a button's label only when the button is the host. */
+export function isPreservedElement(el: Element, host?: Element): boolean {
+  if (skeletons.has(el.getRootNode())) return !!el.closest(COMMON_IGNORE);
+  const rules = rulesFor(el);
+  return !!el.closest(host?.tagName === 'BUTTON' && rules.mode === 'generic' ? rules.ignoreInButton : rules.ignore);
 }
 
 /** Even a plain span token needs rich slots to retain its position in a sentence. */
