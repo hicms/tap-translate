@@ -2,7 +2,7 @@ import { configForFrame, frameConfigRequestSchema } from '../lib/settings/frame-
 import {
   getSettings, saveSettings, effectiveForHost, hostOf, upsertSiteRule,
 } from '../lib/settings/storage';
-import { createDefaultSettings, SUPPORTED_TARGET_LANGS } from '../lib/settings/schema';
+import { createDefaultSettings, normalizeTargetLang } from '../lib/settings/schema';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
 import {
   clearPendingSiteAuto, readPendingSiteAutos,
@@ -194,11 +194,9 @@ export default defineBackground(() => {
         trackBatchStart();
         try {
           const settings = await getSettings();
-          if (fromPopup && raw.targetLang && SUPPORTED_TARGET_LANGS.includes(raw.targetLang)) {
-            settings.targetLang = raw.targetLang;
-          }
+          const targetLang = normalizeTargetLang(raw.targetLang ?? settings.targetLang);
           const translations = await translateGate.run(
-            () => translateTexts(raw.texts, settings, ac.signal),
+            () => translateTexts(raw.texts, { ...settings, targetLang }, ac.signal, 0, raw.singleAttempt === true),
             ac.signal,
           );
           if (ac.signal.aborted) return;

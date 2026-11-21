@@ -342,6 +342,9 @@
   "errMalformed": {
     "message": "Got a response, but it was not usable."
   },
+  "errUntranslated": {
+    "message": "No translation produced."
+  },
   "errPageRestricted": {
     "message": "This page type cannot be translated (browser-restricted)."
   },

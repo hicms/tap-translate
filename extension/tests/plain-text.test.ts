@@ -131,6 +131,14 @@ describe('single-text translation protocol', () => {
     expect(bodies.map(body => body.max_tokens)).toEqual([1024, 2048]);
   });
 
+  it('makes only one upstream request when the page requests a single attempt', async () => {
+    const mock = vi.fn(async () => completion('partial', 'length'));
+    vi.stubGlobal('fetch', mock);
+    await expect(translateTexts(['Please log in.'], settings(), undefined, 0, true))
+      .rejects.toMatchObject({ code: 'RESPONSE_MALFORMED' });
+    expect(mock).toHaveBeenCalledOnce();
+  });
+
   it('bounds length recovery and never exceeds an explicit user limit', async () => {
     const mock = vi.fn(async () => completion('partial', 'length'));
     vi.stubGlobal('fetch', mock);

@@ -13,11 +13,13 @@ import {
   type ShellReservation,
 } from '../renderer';
 import { lookup, store } from '../cache';
-import { hasTranslationText } from '../translation-result';
+import { hasTranslationText, isUntranslatedSentence } from '../translation-result';
 import { isLikelyAlreadyTarget } from '../provider';
+import { hasTargetScript } from '../provider/lang';
 import { translateBatchViaPort, isAbortError } from '../messaging';
 import { getUiMessage } from '../i18n';
-import { TapTranslateError, isExtensionContextInvalidated, toUserFacingError, type TapTranslateErrorCode } from '../errors';
+import { isExtensionContextInvalidated, toUserFacingError, userFacing, type TapTranslateErrorCode } from '../errors';
+import { BatchResults, type SlotJob } from './batch-results';
 import { adaptiveBatchSize, canAffordRetry, retryDelay } from './backoff';
 import { LoadingIndicators } from '../renderer/loading';
 import {
@@ -69,12 +71,6 @@ interface Entry {
   attempts: number;
   status: EntryStatus;
   retryTimer: ReturnType<typeof setTimeout> | null;
-}
-
-interface SlotJob {
-  entry: Entry;
-  slotIndex: number;
-  text: string;
 }
 
 export interface PageResult {
@@ -355,7 +351,7 @@ export class ContentSession {
   }
 
   private pageResult(success: boolean, code?: TapTranslateErrorCode, detail?: string): PageResult {
-    const uf = code ? toUserFacingError(new TapTranslateError(code, { detail })) : undefined;
+    const uf = code ? userFacing(code, detail) : undefined;
     const locale = this.config.uiLocale || 'en';
     const error = uf
       ? getUiMessage(uf.messageKey, null, locale)
@@ -391,7 +387,7 @@ export class ContentSession {
 
   private errMsg(code: TapTranslateErrorCode = 'UNKNOWN'): string {
     const lang = this.config.uiLocale || 'en';
-    const key = toUserFacingError(new TapTranslateError(code)).messageKey;
+    const key = userFacing(code).messageKey;
     return getUiMessage(key, null, lang);
   }
 
@@ -484,21 +480,6 @@ export class ContentSession {
     }
   }
 
-  private expandJobs(batch: Entry[]): SlotJob[] {
-    const jobs: SlotJob[] = [];
-    for (const entry of batch) {
-      const slots = entry.unit.rich?.slots;
-      if (slots?.length) {
-        slots.forEach((text, slotIndex) => {
-          jobs.push({ entry, slotIndex, text });
-        });
-      } else {
-        jobs.push({ entry, slotIndex: -1, text: entry.unit.text });
-      }
-    }
-    return jobs;
-  }
-
   private unobserve(entry: Entry): void {
     this.io?.unobserve(entry.unit.el);
   }
@@ -570,51 +551,36 @@ export class ContentSession {
     this.inflight++;
     for (const e of batch) e.status = 'inflight';
 
-    const slotResults = new Map<Entry, (string | null)[]>();
-    for (const e of batch) {
-      const n = e.unit.rich?.slots?.length ?? 1;
-      slotResults.set(e, Array.from({ length: n }, () => null));
-    }
-
-    const markSlot = (job: SlotJob, translation: string): void => {
-      const arr = slotResults.get(job.entry);
-      if (!arr) return;
-      const idx = job.slotIndex < 0 ? 0 : job.slotIndex;
-      arr[idx] = translation;
-    };
-
+    const results = new BatchResults(batch);
     const finalizeEntry = (entry: Entry): void => {
-      if (!this.isCurrent(gen)) return;
-      const arr = slotResults.get(entry);
-      if (!arr || arr.some((t) => t == null)) {
-        this.fail(entry, toUserFacingError(new TapTranslateError('RESPONSE_MALFORMED', { detail: 'empty' })), gen);
-        return;
-      }
-      const filled = arr as string[];
-      const payload: TranslationPayload =
-        entry.unit.rich?.slots?.length ? filled : filled[0] ?? '';
-      this.succeed(entry, payload, gen);
+      if (entry.status !== 'inflight') return;
+      const payload = results.payload(entry);
+      if (payload === undefined) this.fail(entry, userFacing('RESPONSE_MALFORMED', 'empty'), gen);
+      else this.succeed(entry, payload, gen);
     };
 
     try {
       const config = this.config;
-      const jobs = this.expandJobs(batch);
-      const texts = jobs.map((j) => j.text);
-      const cached = await lookup(texts, config);
+      const cached = await lookup(results.jobs.map(job => job.text), config);
       if (!this.isCurrent(gen)) return;
 
-      const missJobs: SlotJob[] = [];
-      const missTexts: string[] = [];
-      jobs.forEach((job, i) => {
-        const hit = cached[i];
-        if (hasTranslationText(hit)) markSlot(job, hit);
-        else {
-          missJobs.push(job);
-          missTexts.push(job.text);
+      const missJobs: SlotJob<Entry>[] = [];
+      const repairs: SlotJob<Entry>[] = [];
+      const accept = (job: SlotJob<Entry>, translation: string): boolean => {
+        if (isUntranslatedSentence(job.text, translation, config.targetLang)) {
+          repairs.push(job);
+          return false;
         }
+        job.translation = translation;
+        return true;
+      };
+      results.jobs.forEach((job, i) => {
+        const hit = cached[i];
+        if (hasTranslationText(hit)) accept(job, hit);
+        else missJobs.push(job);
       });
 
-      const waiting = new Set(missJobs.map(job => job.entry));
+      const waiting = new Set([...missJobs, ...repairs].map(job => job.entry));
       for (const entry of batch) {
         if (!this.owns(entry.unit)) continue;
         if (waiting.has(entry)) this.loading.update(entry.unit, 'translating');
@@ -623,8 +589,9 @@ export class ContentSession {
 
       if (missJobs.length) {
         try {
-          const translations = await translateBatchViaPort(missTexts, {
+          const translations = await translateBatchViaPort(missJobs.map(job => job.text), {
             sessionId: this.id,
+            targetLang: config.targetLang,
             ports: this.activePorts,
             signal: this.batchAbort?.signal,
           });
@@ -634,8 +601,7 @@ export class ContentSession {
           const fresh: { text: string; translation: string }[] = [];
           missJobs.forEach((job, i) => {
             const tr = translations[i];
-            if (hasTranslationText(tr)) {
-              markSlot(job, tr);
+            if (hasTranslationText(tr) && accept(job, tr)) {
               fresh.push({ text: job.text, translation: tr });
             }
           });
@@ -652,30 +618,46 @@ export class ContentSession {
           const detail = err instanceof Error ? err.message : String(err);
           console.error('[TapTranslate] batch:', detail);
           const uf = toUserFacingError(err);
-          const failed = new Set<Entry>();
-          for (const job of missJobs) {
-            const arr = slotResults.get(job.entry);
-            const idx = job.slotIndex < 0 ? 0 : job.slotIndex;
-            if (arr && arr[idx] == null) failed.add(job.entry);
-          }
-          for (const e of failed) this.fail(e, uf, gen);
-          for (const e of batch) {
-            if (e.status === 'inflight') finalizeEntry(e);
-          }
-          return;
+          for (const e of new Set(missJobs.map(job => job.entry))) this.fail(e, uf, gen);
         }
       }
 
-      for (const e of batch) {
-        if (e.status !== 'inflight') continue;
-        finalizeEntry(e);
-      }
+      const repairing = new Set(repairs.map(job => job.entry));
+      for (const entry of batch) if (!repairing.has(entry)) finalizeEntry(entry);
+      for (const job of repairs) await this.repairSentence(job, gen);
+      for (const entry of repairing) finalizeEntry(entry);
     } finally {
       if (this.isCurrent(gen)) {
         this.inflight = Math.max(0, this.inflight - 1);
         this.flushNow();
         this.checkSettle();
       }
+    }
+  }
+
+  private async repairSentence(job: SlotJob<Entry>, gen: number): Promise<void> {
+    const { entry, text } = job;
+    if (!this.isCurrent(gen) || entry.status !== 'inflight' || !this.owns(entry.unit)) return;
+    this.loading.update(entry.unit, 'retrying');
+    try {
+      const [translation] = await translateBatchViaPort([text], {
+        sessionId: this.id,
+        targetLang: this.config.targetLang,
+        ports: this.activePorts,
+        signal: this.batchAbort?.signal,
+        singleAttempt: true,
+      });
+      if (!this.isCurrent(gen) || !this.owns(entry.unit)) return;
+      if (hasTranslationText(translation) && hasTargetScript(translation, this.config.targetLang)) {
+        job.translation = translation;
+        this.ignoreFloating(store([{ text, translation }], this.config));
+      } else {
+        this.fail(entry, userFacing('RESPONSE_UNTRANSLATED'), gen);
+      }
+    } catch (err) {
+      if (!this.isCurrent(gen) || isAbortError(err)) return;
+      if (isExtensionContextInvalidated(err)) this.dispose('context-invalidated');
+      else this.fail(entry, { ...toUserFacingError(err), retryable: false }, gen);
     }
   }
 

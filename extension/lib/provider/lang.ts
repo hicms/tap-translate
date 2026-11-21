@@ -10,6 +10,17 @@ import type { TargetLang } from '../types';
 const HAN = /\p{Script=Han}/u;
 const KANA = /\p{Script=Hiragana}|\p{Script=Katakana}/u;
 const LETTER = /\p{L}/u;
+const LATIN = /\p{Script=Latin}/u;
+const TARGET_SCRIPT: Record<TargetLang, RegExp> = {
+  'zh-CN': HAN,
+  en: LATIN,
+  es: LATIN,
+  fr: LATIN,
+  ru: /\p{Script=Cyrillic}/u,
+};
+const WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
+const VERBATIM = /`[^`]*`|\{[^{}]*\}|(?:https?:\/\/|www\.)\S+/gu;
+const TITLE_WORD = /^\p{Lu}\p{Ll}[\p{Ll}\p{M}]*$/u;
 
 function scriptRatio(text: string, re: RegExp): number {
   let letters = 0;
@@ -30,6 +41,28 @@ export function isLikelyAlreadyTarget(text: string, targetLang: TargetLang): boo
     // Japanese mixes Han with kana; a Han-only ratio would mis-skip it.
     if (KANA.test(trimmed)) return false;
     return scriptRatio(trimmed, HAN) >= 0.5;
+  }
+  return false;
+}
+
+/** Script evidence for a repair that started with confidently foreign prose. */
+export function hasTargetScript(text: string, targetLang: TargetLang): boolean {
+  const prose = text.replace(VERBATIM, ' ');
+  return TARGET_SCRIPT[targetLang].test(prose) && !(targetLang === 'zh-CN' && KANA.test(prose));
+}
+
+/** Use clear cross-script evidence and leave short labels or standalone names alone. */
+export function isLikelyForeignSentence(text: string, targetLang: TargetLang): boolean {
+  if (hasTargetScript(text, targetLang)) return false;
+  const prose = text.replace(VERBATIM, ' ');
+  const punctuated = /[.!?。！？]\s*$/u.test(prose);
+  const minWords = punctuated ? 2 : 4;
+  let words = 0;
+  let hasNonTitleWord = false;
+  for (const { segment, isWordLike } of WORDS.segment(prose)) {
+    if (!isWordLike || !LETTER.test(segment)) continue;
+    hasNonTitleWord ||= !TITLE_WORD.test(segment);
+    if (++words >= minWords && (punctuated || hasNonTitleWord)) return true;
   }
   return false;
 }

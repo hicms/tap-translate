@@ -9,7 +9,7 @@ import { collectSlotTextNodes, collectVisibleTextNodes } from '../collector';
 import { clearLoadingDom } from './loading';
 import { buildSafeRichSkeleton } from './rich';
 import { replaceTextNodes, restoreReplacedText } from './replacement';
-import { hasTranslationText } from '../translation-result';
+import { hasTranslationText, normalizeComparableText } from '../translation-result';
 import { READONLY_HOST, READONLY_LEAF, readonlyLeaf, readonlySurface, restoreReadonly, restoreReadonlyDom } from '../readonly-leaf';
 
 export { buildSafeRichSkeleton, sanitizeHref, isForbiddenAttr } from './rich';
@@ -571,14 +571,6 @@ function renderReplacement(unit: TranslationUnit, payload: TranslationPayload, o
  * Keep this comparison deliberately conservative: normalize Unicode width,
  * casing, and whitespace only. Punctuation or wording changes still render.
  */
-function normalizeComparableText(text: string): string {
-  return text
-    .normalize('NFKC')
-    .replace(/\s+/gu, ' ')
-    .trim()
-    .toLowerCase();
-}
-
 export function isEffectivelyUnchanged(
   unit: TranslationUnit,
   payload: TranslationPayload,

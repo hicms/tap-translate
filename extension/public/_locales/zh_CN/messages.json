@@ -120,6 +120,7 @@
   "errTimeout": {"message": "翻译超时。"},
   "errUnavailable": {"message": "翻译服务暂时不可用。"},
   "errMalformed": {"message": "收到了响应，但无法使用。"},
+  "errUntranslated": {"message": "未译出"},
   "errPageRestricted": {"message": "此类页面无法翻译（浏览器限制）。"},
   "errPageUnsupported": {"message": "此页面不可翻译。"},
   "errSessionCancelled": {"message": "翻译已取消。"},

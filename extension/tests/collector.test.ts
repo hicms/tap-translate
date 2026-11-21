@@ -21,7 +21,7 @@ it('keeps incremental editor fragments owned by their complete read-only leaf', 
 });
 
 describe('collectUnits nested dedup', () => {
-  it.each(['header', 'div role="banner"'])('collects top navigation in %s once, including direct links', (tag) => {
+  it.each(['header', 'div role="banner"'])('collects header and footer navigation once with %s', (tag) => {
     document.body.innerHTML = `<${tag}>
       <a href="/" aria-label="Brand home"><svg><title>Brand logo</title></svg></a>
       <nav><ul><li><a href="/research">Research &amp; Blog</a></li></ul>
@@ -33,7 +33,7 @@ describe('collectUnits nested dedup', () => {
     </${tag.split(' ')[0]}>
     <footer><nav><a href="/privacy">Privacy policy</a></nav></footer>`;
     const units = collectUnits();
-    expect(units.map(unit => unit.text).sort()).toEqual(['For Enterprises', 'Get data', 'Research & Blog']);
+    expect(units.map(unit => unit.text).sort()).toEqual(['For Enterprises', 'Get data', 'Privacy policy', 'Research & Blog']);
     expect(units.every(unit => unit.kind === 'nav')).toBe(true);
     expect(units.every(unit => unit.el.matches('a[href]'))).toBe(true);
     for (const unit of units) unit.el.setAttribute(DONE, 'true');

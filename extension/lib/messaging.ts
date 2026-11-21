@@ -11,6 +11,7 @@ export interface BatchRequestMsg {
   sessionId: string;
   texts: string[];
   targetLang?: TargetLang;
+  singleAttempt?: true;
 }
 
 export interface BatchCancelMsg {
@@ -78,6 +79,7 @@ export function translateBatchViaPort(
     targetLang?: TargetLang;
     ports?: Set<chrome.runtime.Port>;
     signal?: AbortSignal;
+    singleAttempt?: true;
   },
 ): Promise<string[]> {
   const sessionId = opts?.sessionId || 'anonymous';
@@ -170,6 +172,7 @@ export function translateBatchViaPort(
         sessionId,
         texts,
         ...(opts?.targetLang && { targetLang: opts.targetLang }),
+        ...(opts?.singleAttempt && { singleAttempt: true }),
       } satisfies BatchRequestMsg);
     } catch (err) {
       finish(reject as never, err instanceof Error ? err : new Error(String(err)));

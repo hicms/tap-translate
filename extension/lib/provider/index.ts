@@ -17,7 +17,7 @@ function estimateMaxTokens(texts: string[]): number {
   return Math.min(8192, Math.max(1024, Math.ceil((chars / 4) * 3) + 128));
 }
 
-async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal): Promise<string> {
+async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal, singleAttempt = false): Promise<string> {
   const plainText = settings.modelParameters.responseFormat === 'plain_text';
   const indexed: Record<string, string> = {};
   texts.forEach((t, i) => {
@@ -45,7 +45,8 @@ async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal
   const tokenField = 'max_completion_tokens' in body ? 'max_completion_tokens' : 'max_tokens';
   const budget = Number(body[tokenField]);
   const largerBudget = Math.min(16384, budget * 2);
-  if (plainText && choice?.finish_reason === 'length' && !settings.modelParameters.maxTokens && largerBudget > budget) {
+  if (!singleAttempt && plainText && choice?.finish_reason === 'length'
+    && !settings.modelParameters.maxTokens && largerBudget > budget) {
     signal?.throwIfAborted();
     choice = await requestCompletion({ ...body, [tokenField]: largerBudget }, settings, signal);
   }
@@ -118,6 +119,7 @@ export async function translateTexts(
   settings: Settings,
   signal?: AbortSignal,
   depth = 0,
+  singleAttempt = false,
 ): Promise<string[]> {
   if (!texts.length) return [];
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -130,7 +132,7 @@ export async function translateTexts(
       const translations: string[] = [];
       for (const text of texts) {
         signal?.throwIfAborted();
-        translations.push(await callLLM([text], settings, signal));
+        translations.push(await callLLM([text], settings, signal, singleAttempt));
         signal?.throwIfAborted();
       }
       return translations;
@@ -160,7 +162,7 @@ export async function translateTexts(
     // Cap bisect depth so a pathological parser cannot explode into O(n) serial
     // LLM calls beyond a fixed budget (2^depth leaves).
     const MAX_BISECT_DEPTH = 4;
-    if (texts.length === 1 || depth >= MAX_BISECT_DEPTH) {
+    if (singleAttempt || texts.length === 1 || depth >= MAX_BISECT_DEPTH) {
       throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'unparseable translation response', cause: error });
     }
     const mid = Math.ceil(texts.length / 2);

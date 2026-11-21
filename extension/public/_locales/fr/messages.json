@@ -120,6 +120,7 @@
   "errTimeout": {"message": "Délai de traduction dépassé."},
   "errUnavailable": {"message": "Service de traduction indisponible."},
   "errMalformed": {"message": "Une réponse a été reçue, mais elle est inutilisable."},
+  "errUntranslated": {"message": "Aucune traduction obtenue."},
   "errPageRestricted": {"message": "Ce type de page ne peut pas être traduit (restriction du navigateur)."},
   "errPageUnsupported": {"message": "Cette page n'est pas disponible pour la traduction."},
   "errSessionCancelled": {"message": "La traduction a été annulée."},

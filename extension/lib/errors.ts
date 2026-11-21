@@ -14,6 +14,7 @@ export type TapTranslateErrorCode =
   | 'UPSTREAM_TIMEOUT'
   | 'UPSTREAM_UNAVAILABLE'
   | 'RESPONSE_MALFORMED'
+  | 'RESPONSE_UNTRANSLATED'
   | 'PAGE_RESTRICTED'
   | 'PAGE_UNSUPPORTED'
   | 'SESSION_CANCELLED'
@@ -42,6 +43,7 @@ const MESSAGE_KEYS: Record<TapTranslateErrorCode, string> = {
   UPSTREAM_TIMEOUT: 'errTimeout',
   UPSTREAM_UNAVAILABLE: 'errUnavailable',
   RESPONSE_MALFORMED: 'errMalformed',
+  RESPONSE_UNTRANSLATED: 'errUntranslated',
   PAGE_RESTRICTED: 'errPageRestricted',
   PAGE_UNSUPPORTED: 'errPageUnsupported',
   SESSION_CANCELLED: 'errSessionCancelled',
@@ -60,6 +62,7 @@ const ACTION_KEYS: Partial<Record<TapTranslateErrorCode, string>> = {
   UPSTREAM_TIMEOUT: 'errActionRetry',
   UPSTREAM_UNAVAILABLE: 'errActionRetry',
   RESPONSE_MALFORMED: 'errActionRetry',
+  RESPONSE_UNTRANSLATED: 'errActionRetry',
   NETWORK_ERROR: 'errActionRetry',
   UNKNOWN: 'errActionRetry',
 };

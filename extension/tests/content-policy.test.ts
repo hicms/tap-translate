@@ -24,7 +24,7 @@ it.each(['x', 'facebook', 'reddit', 'youtube', 'instagram', 'threads'])('resolve
 });
 
 it('keeps generic collection while respecting nested opt-out and code on other sites', () => {
-  document.body.innerHTML = '<main><h2>Normal page heading</h2><p>Hello <span class="notranslate">BrandName</span> world.</p><pre><span>source code</span></pre><div translate="NO"><p>Keep this original</p></div><button><span>Action control</span></button><div contenteditable="plaintext-only"><p>My draft</p></div></main>';
+  document.body.innerHTML = '<main><h2>Normal page heading</h2><p>Hello <span class="notranslate">BrandName</span> world.</p><pre><span>source code</span></pre><div translate="NO"><p>Keep this original</p></div><form><button><span>Action control</span></button></form><div contenteditable="plaintext-only"><p>My draft</p></div></main>';
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 600, height: 24, bottom: 24, top: 0 } as DOMRect);
   const units = collectUnits();
   expect(units.map(u => u.text)).toEqual(['Normal page heading', 'Hello world.']);

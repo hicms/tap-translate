@@ -120,6 +120,7 @@
   "errTimeout": {"message": "翻譯逾時。"},
   "errUnavailable": {"message": "翻譯服務無法使用。"},
   "errMalformed": {"message": "已收到回應，但無法使用。"},
+  "errUntranslated": {"message": "未譯出"},
   "errPageRestricted": {"message": "此類頁面無法翻譯（受瀏覽器限制）。"},
   "errPageUnsupported": {"message": "此頁面無法翻譯。"},
   "errSessionCancelled": {"message": "已取消翻譯。"},
