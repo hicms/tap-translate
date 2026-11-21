@@ -1,4 +1,9 @@
 {
+  "popupTextTranslation": {"message": "Translate text"},
+  "popupTextSource": {"message": "Source text"},
+  "popupTextPlaceholder": {"message": "Paste to translate, or type here"},
+  "popupTextSubmit": {"message": "Translate"},
+  "popupTextResult": {"message": "Translation"},
   "errNumericDraft": {"message": "Enter a decimal number using steps of 0.01, or a whole number for token limits and batch counts. Leave the token limit blank for automatic."},
   "extName": {
     "message": "TapTranslate"

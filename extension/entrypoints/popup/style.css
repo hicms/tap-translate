@@ -4,15 +4,22 @@ html,
 body {
   width: 360px;
   min-width: 360px;
+  overflow: hidden;
 }
 #root {
   min-height: 0;
 }
+.popup {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--toolbar-height, 600px);
+}
 .popup-header {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--color-border);
 }
 .popup-header .brand strong {
@@ -23,12 +30,63 @@ body {
   height: 26px;
 }
 .popup-body {
-  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 20px 16px;
+}
+.popup-body .field {
+  flex: none;
+  margin-bottom: 14px;
+}
+.page-actions {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.popup-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: inherit;
+  text-align: start;
+  padding: 12px 0;
+}
+.popup-disclosure::after {
+  content: '';
+  margin-inline-start: auto;
+  margin-inline-end: 4px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--color-text-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.popup-disclosure[aria-expanded='true']::after,
+details[open] > .popup-disclosure::after {
+  transform: rotate(225deg);
+}
+.popup-disclosure:focus-visible,
+#quickTextResult:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+#quickTextToggle {
+  flex: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 14px;
 }
 .status-row {
   display: grid;
   gap: 5px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 #statusText {
   font-weight: 600;
@@ -37,27 +95,94 @@ body {
   color: var(--color-text-secondary);
   font-size: 12px;
   overflow-wrap: anywhere;
+  max-height: 3lh;
+  overflow-y: auto;
 }
 .progress {
   height: 4px;
   background: var(--color-border);
   border-radius: 8px;
   overflow: hidden;
-  margin: -10px 0 20px;
+  flex: none;
+  margin: -6px 0 14px;
 }
 #progressBar {
   height: 100%;
   background: var(--color-accent);
 }
 #sitePreferences {
-  margin-top: 20px;
+  margin-top: 14px;
   border-top: 1px solid var(--color-border);
 }
-#sitePreferences summary {
-  font-size: 13px;
+#sitePreferences summary::-webkit-details-marker {
+  display: none;
 }
 #sitePolicySummary {
-  float: right;
+  margin-inline-start: auto;
   color: var(--color-text-secondary);
   font-size: 12px;
+}
+#sitePreferences summary::after {
+  margin-inline-start: 0;
+}
+#sitePreferences .field {
+  margin-bottom: 0;
+}
+#quickTextPanel,
+.quick-feedback,
+.quick-result {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#quickTextPanel {
+  gap: 12px;
+}
+#quickTextPanel > :not(.quick-feedback) {
+  flex: none;
+}
+.quick-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.quick-actions .field {
+  margin: 0;
+}
+#quickTextPanel textarea {
+  line-height: 20px;
+  padding: 8px 10px;
+  min-height: calc(3lh + 16px);
+  max-height: min(calc(10lh + 16px), calc(var(--toolbar-height, 600px) - 250px));
+  resize: none;
+  overflow-y: auto;
+}
+.quick-feedback:empty {
+  display: none;
+}
+.quick-feedback p,
+#quickTextPanel .hint {
+  margin: 0;
+  font-size: 13px;
+}
+.quick-result {
+  gap: 6px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+.quick-result h2 {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: normal;
+  margin: 0;
+}
+#quickTextResult {
+  max-height: 10lh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }

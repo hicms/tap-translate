@@ -2,7 +2,7 @@ import { configForFrame, frameConfigRequestSchema } from '../lib/settings/frame-
 import {
   getSettings, saveSettings, effectiveForHost, hostOf, upsertSiteRule,
 } from '../lib/settings/storage';
-import { createDefaultSettings } from '../lib/settings/schema';
+import { createDefaultSettings, SUPPORTED_TARGET_LANGS } from '../lib/settings/schema';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
 import {
   clearPendingSiteAuto, readPendingSiteAutos,
@@ -161,8 +161,10 @@ export default defineBackground(() => {
 
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name !== PORT_NAME) return;
-    // Content-script ports must come from a tab. Reject extension-page abuse.
-    if (!port.sender?.tab?.id) {
+    // The toolbar popup has no tab. Content scripts still require one.
+    const fromPopup = port.sender?.id === chrome.runtime.id
+      && port.sender.url === chrome.runtime.getURL('popup.html');
+    if (!fromPopup && !port.sender?.tab?.id) {
       try {
         port.disconnect();
       } catch {
@@ -192,6 +194,9 @@ export default defineBackground(() => {
         trackBatchStart();
         try {
           const settings = await getSettings();
+          if (fromPopup && raw.targetLang && SUPPORTED_TARGET_LANGS.includes(raw.targetLang)) {
+            settings.targetLang = raw.targetLang;
+          }
           const translations = await translateGate.run(
             () => translateTexts(raw.texts, settings, ac.signal),
             ac.signal,

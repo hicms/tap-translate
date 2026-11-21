@@ -1,5 +1,5 @@
 import type { ContentCheckRequest } from './sites/check';
-import type { PublicSessionConfig, TranslateStatus } from './types';
+import type { PublicSessionConfig, TargetLang, TranslateStatus } from './types';
 import { TapTranslateError, isAbortError, type TapTranslateErrorCode } from './errors';
 
 export const PORT_NAME = 'tap-translate-translate';
@@ -10,6 +10,7 @@ export interface BatchRequestMsg {
   requestId: string;
   sessionId: string;
   texts: string[];
+  targetLang?: TargetLang;
 }
 
 export interface BatchCancelMsg {
@@ -74,6 +75,7 @@ export function translateBatchViaPort(
   texts: string[],
   opts?: {
     sessionId?: string;
+    targetLang?: TargetLang;
     ports?: Set<chrome.runtime.Port>;
     signal?: AbortSignal;
   },
@@ -167,6 +169,7 @@ export function translateBatchViaPort(
         requestId,
         sessionId,
         texts,
+        ...(opts?.targetLang && { targetLang: opts.targetLang }),
       } satisfies BatchRequestMsg);
     } catch (err) {
       finish(reject as never, err instanceof Error ? err : new Error(String(err)));

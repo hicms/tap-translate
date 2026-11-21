@@ -1,4 +1,9 @@
 {
+  "popupTextTranslation": {"message": "Traducir texto"},
+  "popupTextSource": {"message": "Texto original"},
+  "popupTextPlaceholder": {"message": "Pega para traducir o escribe aquí"},
+  "popupTextSubmit": {"message": "Traducir"},
+  "popupTextResult": {"message": "Traducción"},
   "errNumericDraft": {"message": "Introduce un número decimal en pasos de 0,01, o un entero para los límites de tokens y los lotes. Deja vacío el límite de tokens para el modo automático."},
   "extName": {"message": "Traductor TapTranslate"},
   "extDescription": {"message": "Traducción bilingüe o de sustitución de páginas con cualquier API compatible con OpenAI."},

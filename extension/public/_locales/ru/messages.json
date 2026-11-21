@@ -1,4 +1,9 @@
 {
+  "popupTextTranslation": {"message": "Перевод текста"},
+  "popupTextSource": {"message": "Исходный текст"},
+  "popupTextPlaceholder": {"message": "Вставьте текст для перевода или введите его здесь"},
+  "popupTextSubmit": {"message": "Перевести"},
+  "popupTextResult": {"message": "Перевод"},
   "errNumericDraft": {"message": "Введите десятичное число с шагом 0,01 или целое число для лимита токенов и размеров пакетов. Для автоматического лимита токенов оставьте поле пустым."},
   "extName": {"message": "Двуязычный переводчик TapTranslate"},
   "extDescription": {"message": "Двуязычный перевод или замена текста на веб-страницах с помощью любого API, совместимого с OpenAI."},
