@@ -20,6 +20,8 @@ export const CLS_INNER = `${P}-target ${P}-target--inner`;
 export const CLS_INLINE = `${P}-target ${P}-target--inline ${P}-nav-sub`;
 export const CLS_NAV = `${P}-target ${P}-target--compact ${P}-nav-sub`;
 export const CLS_ERR = `${P}-error`;
+/** Set on a static host so its error badge can sit at the host's top-right corner. */
+export const ERR_HOST = `data-${P}-err-host`;
 export const CLS_LOADING = `${P}-loading`;
 export const CLS_LOADING_STYLE = `${P}-loading-style`;
 /** Inline flow wrapper: keeps original text + companion as one flex item. */

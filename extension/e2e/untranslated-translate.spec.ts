@@ -30,8 +30,12 @@ test('shows the repaired notices and marks the one still untranslated', async ({
     await translateTab(sw, tabId, 'replace');
     await expect(page.locator('#notice-0')).toHaveText(translations[0]);
     await expect(page.locator('#notice-1')).toHaveText(translations[1]);
-    await expect(page.locator('#notice-2 .tap-translate-error')).toHaveText(/^(未译出|No translation produced\.)$/);
-    await expect(page.locator('#notice-2')).toContainText(untranslatedNotices[2]);
+    const badge = page.locator('#notice-2 .tap-translate-error');
+    await expect(badge).toHaveAttribute('aria-label', /^(未译出|No translation produced\.)$/);
+    await expect(page.locator('#tap-translate-error-tip-host')).toHaveCount(0);
+    await badge.click();
+    await expect(page.locator('#tap-translate-error-tip-host .tip')).toHaveText(/^(未译出|No translation produced\.)$/);
+    await expect(page.locator('#notice-2')).toHaveText(untranslatedNotices[2]);
     await expect(page.locator('#notice-3')).toHaveText('Remotion');
     expect(await getTabStatus(sw, tabId)).toMatchObject({ count: 3, failed: 1 });
     expect(mock.getRequestCount()).toBe(4);

@@ -86,7 +86,7 @@ async function inspectPage(page) {
     const errors = [...document.querySelectorAll('.tap-translate-error')];
     const done = [...document.querySelectorAll('[data-tap-translate-done]')];
     const samples = targets.slice(0, 12).map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80));
-    const errSamples = errors.slice(0, 5).map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120));
+    const errSamples = errors.slice(0, 5).map((el) => (el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 120));
     const overflowSamples = targets
       .filter((el) => {
         const rect = el.getBoundingClientRect();

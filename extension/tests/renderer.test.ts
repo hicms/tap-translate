@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render, renderError, fillTextSlots, restoreDom, restoreUnit, repairStructure, buildSafeRichSkeleton, sanitizeHref, reserveBlockShell, stabilizeBlockShell } from '../lib/renderer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearNode, render, renderError, fillTextSlots, restoreDom, restoreUnit, repairStructure, buildSafeRichSkeleton, sanitizeHref, reserveBlockShell, stabilizeBlockShell } from '../lib/renderer';
 import { collectSlotTextNodes, collectUnits, extractRichSlots } from '../lib/collector';
+import { closeErrorTip } from '../lib/renderer/error-badge';
 import type { TranslationUnit } from '../lib/types';
 
 afterEach(() => {
+  closeErrorTip();
   document.body.innerHTML = '';
 });
 
@@ -660,7 +662,7 @@ describe('render rich bilingual', () => {
     expect(shell.isConnected).toBe(true);
   });
 
-  it('renders compact errors without in-page controls', () => {
+  it('renders errors as a silent badge that carries no text', () => {
     document.body.innerHTML = '<p id="p">Hello</p>';
     const p = document.getElementById('p')!;
     renderError(
@@ -671,11 +673,173 @@ describe('render rich bilingual', () => {
     );
     const err = p.querySelector('.tap-translate-error') as HTMLElement;
     expect(err).toBeTruthy();
-    expect(err.getAttribute('dir')).toBe('auto');
     expect(err.getAttribute('lang')).toBe('en');
-    expect(err.title).toBe('HTTP 429');
-    expect(err.querySelector('button')).toBeNull();
+    expect(err.getAttribute('role')).toBe('button');
+    expect(err.getAttribute('aria-label')).toBe('Translation failed');
+    expect(err.title).toBe('');
+    expect(err.textContent).toBe('');
+    expect(p.textContent).toBe('Hello');
     expect(err.querySelector('.tap-translate-retry')).toBeNull();
+    expect(document.getElementById('tap-translate-error-tip-host')).toBeNull();
+  });
+});
+
+describe('error badge placement and tip', () => {
+  const tipHost = () => document.getElementById('tap-translate-error-tip-host');
+  const unit = (el: HTMLElement) => ({ el, text: el.textContent ?? '', kind: 'block' as const });
+
+  it('pins a block host to its top-right corner by making it the containing block', () => {
+    document.body.innerHTML = '<p id="p">Hello there</p>';
+    const p = document.getElementById('p')!;
+    renderError(unit(p), 'Failed', undefined, { uiLocale: 'en' });
+    const err = p.querySelector<HTMLElement>('.tap-translate-error')!;
+    expect(err.parentElement).toBe(p);
+    expect(err.getAttribute('style')).toContain('position: absolute !important');
+    expect(err.getAttribute('style')).toContain('top: -8px !important');
+    expect(err.getAttribute('style')).toContain('right: -8px !important');
+    expect(p.hasAttribute('data-tap-translate-err-host')).toBe(true);
+  });
+
+  it('keeps a host the page already positioned', () => {
+    document.body.innerHTML = '<p id="p" style="position:absolute">Hello there</p>';
+    const p = document.getElementById('p')!;
+    renderError(unit(p), 'Failed', undefined, { uiLocale: 'en' });
+    expect(p.hasAttribute('data-tap-translate-err-host')).toBe(false);
+    renderError(unit(p), 'Failed again', undefined, { uiLocale: 'en' });
+    expect(p.hasAttribute('data-tap-translate-err-host')).toBe(false);
+    expect(p.querySelectorAll('.tap-translate-error')).toHaveLength(1);
+  });
+
+  it('trails the last line of an inline host instead of using a corner', () => {
+    document.body.innerHTML = '<p><span id="s" style="display:inline">Wrapped inline text</span></p>';
+    const s = document.getElementById('s')!;
+    renderError({ el: s, text: 'Wrapped inline text', kind: 'inline' }, 'Failed', undefined, { uiLocale: 'en' });
+    const err = s.querySelector<HTMLElement>('.tap-translate-error')!;
+    expect(err.getAttribute('style')).toContain('position: relative !important');
+    expect(err.getAttribute('style')).not.toContain('position: absolute');
+    expect(err.querySelector('svg')!.getAttribute('style')).toContain('top: -4px !important');
+    expect(s.hasAttribute('data-tap-translate-err-host')).toBe(false);
+    expect(s.textContent).toBe('Wrapped inline text');
+  });
+
+  it('moves an inline-kind badge to the corner when the host has its own box', () => {
+    document.body.innerHTML = '<ul><li><a id="a" href="#x" style="display:flex"><span>Docs</span><b>new</b></a></li></ul>';
+    const a = document.getElementById('a')!;
+    renderError({ el: a, text: 'Docs', kind: 'inner' }, 'Failed', undefined, { uiLocale: 'en' });
+    const err = a.querySelector<HTMLElement>('.tap-translate-error')!;
+    expect(err.parentElement).toBe(a);
+    expect(err.getAttribute('style')).toContain('position: absolute !important');
+    expect(a.hasAttribute('data-tap-translate-err-host')).toBe(true);
+  });
+
+  it('shows the message and detail only after a click, and toggles closed', () => {
+    document.body.innerHTML = '<p id="p">Hello there</p>';
+    const p = document.getElementById('p')!;
+    renderError(unit(p), 'No translation produced.', 'HTTP 429', { uiLocale: 'en' });
+    const err = p.querySelector<HTMLElement>('.tap-translate-error')!;
+    expect(tipHost()).toBeNull();
+
+    err.click();
+    const host = tipHost()!;
+    expect(host).toBeTruthy();
+    expect(host.parentElement).toBe(document.documentElement);
+    expect(host.shadowRoot!.querySelector('.tip')!.firstChild!.textContent).toBe('No translation produced.');
+    expect(host.shadowRoot!.querySelector('.detail')!.textContent).toBe('HTTP 429');
+    expect(document.body.textContent).toBe('Hello there');
+    expect(err.getAttribute('aria-expanded')).toBe('true');
+
+    err.click();
+    expect(tipHost()).toBeNull();
+    expect(err.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes on outside click and Escape, and reopens for another badge', () => {
+    document.body.innerHTML = '<p id="p1">First text</p><p id="p2">Second text</p><div id="out">x</div>';
+    const [p1, p2] = [document.getElementById('p1')!, document.getElementById('p2')!];
+    renderError(unit(p1), 'One', undefined, { uiLocale: 'en' });
+    renderError(unit(p2), 'Two', undefined, { uiLocale: 'en' });
+    const [e1, e2] = [p1, p2].map((p) => p.querySelector<HTMLElement>('.tap-translate-error')!);
+
+    e1.click();
+    expect(tipHost()).toBeTruthy();
+    document.getElementById('out')!.click();
+    expect(tipHost()).toBeNull();
+
+    e1.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(tipHost()).toBeNull();
+
+    e1.click();
+    e2.click();
+    expect(document.querySelectorAll('#tap-translate-error-tip-host')).toHaveLength(1);
+    expect(e1.getAttribute('aria-expanded')).toBe('false');
+    expect(e2.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('slides the mark back inside an overflow-clipping ancestor', async () => {
+    document.body.innerHTML = '<div id="wrap" style="overflow-x:hidden;overflow-y:hidden"><p id="p">Hello there</p></div><div id="free"><p id="q">Free text</p></div>';
+    const rect = (l: number, t: number, r: number, b: number) =>
+      ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON() {} }) as DOMRect;
+    const [wrap, p, q] = ['wrap', 'p', 'q'].map((id) => document.getElementById(id)!);
+    wrap.getBoundingClientRect = () => rect(0, 20, 200, 120);
+    renderError(unit(p), 'Failed', undefined, { uiLocale: 'en' });
+    renderError(unit(q), 'Failed', undefined, { uiLocale: 'en' });
+    const svgOf = (host: HTMLElement) => host.querySelector<SVGElement>('.tap-translate-error svg')!;
+    // Hangs 8px past the wrapper's right edge and 4px above its top edge.
+    svgOf(p).getBoundingClientRect = () => rect(192, 16, 208, 32);
+    svgOf(q).getBoundingClientRect = () => rect(192, 16, 208, 32);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // 2px inset keeps it off the clip line: right 198, top 22.
+    expect(svgOf(p).style.transform).toBe('translate(-10px, 6px)');
+    expect(svgOf(q).style.transform).toBe('');
+  });
+
+  it('opens from the keyboard', () => {
+    document.body.innerHTML = '<p id="p">Hello there</p>';
+    const p = document.getElementById('p')!;
+    renderError(unit(p), 'Failed', undefined, { uiLocale: 'en' });
+    const err = p.querySelector<HTMLElement>('.tap-translate-error')!;
+    err.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(tipHost()).toBeTruthy();
+  });
+
+  it('does not follow the link or reach page handlers when the host is a link', () => {
+    document.body.innerHTML = '<a id="a" href="#moved" style="display:block">Read the docs now</a>';
+    const a = document.getElementById('a')!;
+    const pageClick = vi.fn();
+    document.body.addEventListener('click', pageClick);
+    renderError({ el: a, text: 'Read the docs now', kind: 'inner' }, 'Failed', undefined, { uiLocale: 'en' });
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    a.querySelector('.tap-translate-error')!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(pageClick).not.toHaveBeenCalled();
+    document.body.removeEventListener('click', pageClick);
+  });
+
+  it('releases the corner anchor and tip when the unit is cleared, restored or translated', () => {
+    document.body.innerHTML = '<p id="p">Hello there friend</p>';
+    const p = document.getElementById('p')!;
+    const u = unit(p);
+
+    renderError(u, 'Failed', undefined, { uiLocale: 'en' });
+    p.querySelector<HTMLElement>('.tap-translate-error')!.click();
+    expect(tipHost()).toBeTruthy();
+    clearNode(p);
+    expect(tipHost()).toBeNull();
+    expect(p.hasAttribute('data-tap-translate-err-host')).toBe(false);
+    expect(p.querySelector('.tap-translate-error')).toBeNull();
+
+    renderError(u, 'Failed', undefined, { uiLocale: 'en' });
+    render(u, '你好，朋友', 'bilingual');
+    expect(p.hasAttribute('data-tap-translate-err-host')).toBe(false);
+
+    restoreUnit(p);
+    renderError(u, 'Failed', undefined, { uiLocale: 'en' });
+    p.querySelector<HTMLElement>('.tap-translate-error')!.click();
+    restoreDom();
+    expect(tipHost()).toBeNull();
+    expect(document.querySelector('[data-tap-translate-err-host]')).toBeNull();
+    expect(p.outerHTML).toBe('<p id="p">Hello there friend</p>');
   });
 });
 

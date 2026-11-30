@@ -1,11 +1,12 @@
 import type { TargetLang, TranslationMode, TranslationPayload, TranslationUnit, UnitKind } from '../types';
 import {
-  CLS_BLOCK, CLS_ERR, CLS_FLOW, CLS_INLINE, CLS_INNER, CLS_NAV, CLS_REPLACE, DONE,
+  CLS_BLOCK, CLS_ERR, CLS_FLOW, CLS_INLINE, CLS_INNER, CLS_NAV, CLS_REPLACE, DONE, ERR_HOST,
   FLOW, HIDE, LIST_OUTSIDE, MODE, NOWRAP, OURS_SEL, OUTSIDE, P, SHELL, STASH_ALL,
   STASH_LANGUAGE_ATTRS, STASH_TEXT,
 } from '../dom-const';
 import { isCompactControlHost } from '../dom-role';
 import { collectSlotTextNodes, collectVisibleTextNodes } from '../collector';
+import { closeErrorTip, closeErrorTipWithin, errorAnchor, paintErrorBadge } from './error-badge';
 import { clearLoadingDom } from './loading';
 import { buildSafeRichSkeleton } from './rich';
 import { replaceTextNodes, restoreReplacedText } from './replacement';
@@ -221,6 +222,7 @@ function mountInlineTranslation(el: HTMLElement, kind: UnitKind): HTMLElement {
   if (node?.classList.contains(CLS_ERR)) {
     // A stale error badge must not share the host with a fresh translation.
     node.remove();
+    el.removeAttribute(ERR_HOST);
     node = null;
   }
   if (node) {
@@ -280,6 +282,7 @@ function mount(el: HTMLElement, kind: UnitKind): HTMLElement {
   if (node?.classList.contains(CLS_ERR)) {
     // A stale error badge must not share the host with a fresh translation.
     node.remove();
+    el.removeAttribute(ERR_HOST);
     node = null;
   }
   if (node) {
@@ -815,32 +818,42 @@ export function renderBatch(
   return reserved;
 }
 
-/** Compact in-page failure label. No controls — retry lives in the popup. */
+/**
+ * In-page failure marker: a small "!" on the host that shows the message on
+ * click. No retry control — retry lives in the popup.
+ */
 export function renderError(
   unit: TranslationUnit,
   message: string,
   detail?: string,
   opts?: RenderOpts,
 ): void {
-  const surface = readonlyLeaf(unit.el) ? readonlySurface(unit.el, true) : null;
-  const node = surface ? document.createElement('span') : mount(unit.el, unit.kind);
+  const host = unit.el;
+  const surface = readonlyLeaf(host) ? readonlySurface(host, true) : null;
+  const node = surface ? document.createElement('span') : mount(host, unit.kind);
   if (surface) {
     surface.querySelector(`.${CLS_ERR}`)?.remove();
     surface.appendChild(node);
   }
-  node.className = CLS_ERR;
-  node.setAttribute('dir', 'auto');
+  // Measure without our own marker, which would make a static host look positioned.
+  host.removeAttribute(ERR_HOST);
+  const { corner, positioned } = errorAnchor(host);
+  if (corner) {
+    if (!surface && node.parentNode !== host && canNestCompanion(host)) host.appendChild(node);
+    if (!positioned) host.setAttribute(ERR_HOST, '');
+  }
   const ui = String(opts?.uiLocale || 'en').trim().replace(/_/g, '-');
-  node.setAttribute('lang', ui === 'zh' ? 'zh-CN' : ui);
-  node.textContent = '';
-  const label = document.createElement('span');
-  label.textContent = message;
-  node.appendChild(label);
-  if (detail) node.title = detail;
+  paintErrorBadge(node, corner, { message, detail, lang: ui === 'zh' ? 'zh-CN' : ui });
+}
+
+function releaseErrorBadge(el: HTMLElement): void {
+  closeErrorTipWithin(el);
+  el.removeAttribute(ERR_HOST);
 }
 
 /** Remove the translation/error node attached to a unit (for retry). */
 export function clearNode(el: HTMLElement): void {
+  releaseErrorBadge(el);
   if (restoreReadonly(el)) return;
   const n = findNode(el);
   if (n) {
@@ -855,6 +868,7 @@ export function clearNode(el: HTMLElement): void {
  * Idempotent: a second call is a no-op once markers and chrome are gone.
  */
 export function restoreUnit(el: HTMLElement): void {
+  releaseErrorBadge(el);
   if (restoreReadonly(el)) {
     // A virtualized/hydrating host can acquire an editor leaf after an earlier
     // ordinary replacement. Its original text still belongs to that stash.
@@ -913,6 +927,8 @@ export function restoreDom(): void {
   });
   // Error badges carry no DONE marker on their host — sweep them directly.
   document.querySelectorAll(`.${CLS_ERR}`).forEach((n) => n.remove());
+  document.querySelectorAll(`[${ERR_HOST}]`).forEach((el) => el.removeAttribute(ERR_HOST));
+  closeErrorTip();
   // Orphan list-outside marks (host already clean) — clear without a full restore.
   document.querySelectorAll<HTMLElement>(`[${LIST_OUTSIDE}]`).forEach((el) => {
     if (!el.hasAttribute(DONE)) el.removeAttribute(LIST_OUTSIDE);

@@ -259,22 +259,10 @@ li[data-tap-translate-list-outside="true"],
   white-space: normal;
 }
 
-.tap-translate-error {
-  display: block !important;
-  position: static !important;
-  float: none !important;
-  writing-mode: horizontal-tb !important;
-  transform: none !important;
-  margin: 0.35em 0;
-  padding: 0.25em 0.55em;
-  font-size: 0.85em;
-  font-style: normal;
-  cursor: help;
-  color: #b91c1c;
-  background-color: color-mix(in srgb, #b91c1c 6%, transparent);
-  border-left: 2px solid #b91c1c;
-  border-radius: 0 4px 4px 0;
-  animation: tap-translate-fade-in 0.2s ease-out;
+/* The error badge (renderer/error-badge.ts) styles itself inline. A static host
+   only needs to become the containing block for its top-right corner mark. */
+[data-tap-translate-err-host] {
+  position: relative !important;
 }
 
 @keyframes tap-translate-fade-in {
@@ -288,8 +276,7 @@ li[data-tap-translate-list-outside="true"],
   .tap-translate-target--inner,
   .tap-translate-target--inline,
   .tap-translate-nav-sub,
-  .tap-translate-target--compact,
-  .tap-translate-error {
+  .tap-translate-target--compact {
     animation: none !important;
   }
 }
@@ -319,11 +306,5 @@ li[data-tap-translate-list-outside="true"],
   a .tap-translate-target--inner,
   button .tap-translate-target--inner {
     color: color-mix(in srgb, currentColor 94%, transparent);
-  }
-
-  .tap-translate-error {
-    color: #fca5a5;
-    background-color: color-mix(in srgb, #fca5a5 8%, transparent);
-    border-left-color: #fca5a5;
   }
 }
