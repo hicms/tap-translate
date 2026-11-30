@@ -157,6 +157,10 @@ export class TapTranslateError extends Error {
   }
 }
 
+export function isMalformedResponse(err: unknown): boolean {
+  return err instanceof TapTranslateError && err.code === 'RESPONSE_MALFORMED';
+}
+
 /** An unloaded extension context cannot recover by retrying its old ports. */
 export function isExtensionContextInvalidated(err: unknown): boolean {
   const message = err instanceof Error ? err.message : String(err ?? '');

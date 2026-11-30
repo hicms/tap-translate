@@ -7,6 +7,7 @@ export { PROMPT_VERSION };
 const TRANSLATION_RULES = [
   '- Preserve URLs, code, HTML entities, {placeholders}, version numbers, and proper nouns as-is.',
   '- Keep numbers, dates and times unchanged; never convert relative times (e.g. "40 minutes ago") to absolute dates.',
+  '- Placeholder tags such as <t1>…</t1> or <t2/> mark where the original markup sits. Keep every tag exactly as written and in the same order, translate the text around and inside them, and never translate, rename, add or drop a tag.',
   '- Translate natural language only; if a value is not natural language, return it unchanged.',
   '- Do not add explanations, notes, or markdown code fences.',
 ];

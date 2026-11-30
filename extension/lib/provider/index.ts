@@ -163,7 +163,10 @@ export async function translateTexts(
     // LLM calls beyond a fixed budget (2^depth leaves).
     const MAX_BISECT_DEPTH = 4;
     if (singleAttempt || texts.length === 1 || depth >= MAX_BISECT_DEPTH) {
-      throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'unparseable translation response', cause: error });
+      throw new TapTranslateError('RESPONSE_MALFORMED', {
+        detail: `unparseable translation response (${error instanceof Error ? error.message : 'unknown'})`,
+        cause: error,
+      });
     }
     const mid = Math.ceil(texts.length / 2);
     const left = await translateTexts(texts.slice(0, mid), settings, signal, depth + 1);

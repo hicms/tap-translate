@@ -62,7 +62,11 @@ export interface MockServer {
  */
 export async function startMockServer(): Promise<MockServer> {
   let mode: MockMode = 'ok';
-  let translate: TranslateFn = (source) => `译:${source}`;
+  // Placeholder tags (<t1>…</t1>) are kept; every text run around them is translated.
+  let translate: TranslateFn = (source) => source
+    .split(/(<\/?t\d+\/?>)/u)
+    .map((part) => (/^<\/?t\d+\/?>$/u.test(part) ? part : part.replace(/^(\s*)(\S[\s\S]*)$/u, '$1译:$2')))
+    .join('');
   let responseDelayMs = 0;
   let requestCount = 0;
 

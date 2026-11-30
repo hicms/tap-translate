@@ -1,4 +1,4 @@
-import type { TranslationUnit, UnitKind } from '../types';
+import type { RichMeta, TranslationUnit, UnitKind } from '../types';
 import {
   AUX_NAV, BLOCKS, CLS_BLOCK, CLS_ERR, DONE, EDITABLE,
   INLINE_HOST, INLINE_MAX, INTERACTIVE, NAV, NAV_CHROME, NO_TEXT, OURS_SEL,
@@ -13,6 +13,7 @@ import {
   siteContentRoot, siteContentSelector,
 } from './content-policy';
 import { needsRichSlots } from './rich-policy';
+import { buildTagLayout } from './rich-layout';
 import { isVisibilityMutation } from '../visibility';
 import { READONLY_LEAF, readonlyLeaf, underReadonlyDone } from '../readonly-leaf';
 
@@ -618,7 +619,18 @@ export function collectSlotTextNodes(root: Element): Text[] {
 
 /** Text-node slots under a host, in document order (NO_TEXT parents skipped). */
 export function extractRichSlots(el: Element): string[] {
-  return collectSlotTextNodes(el).map((n) => (n.nodeValue ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return slotTexts(collectSlotTextNodes(el));
+}
+
+function slotTexts(nodes: Text[]): string[] {
+  return nodes.map((n) => (n.nodeValue ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+/** Slots plus their whole-paragraph tagged form, from a single walk of `host`. */
+function richMeta(host: Element): RichMeta {
+  const nodes = collectSlotTextNodes(host);
+  const tags = buildTagLayout(host, nodes);
+  return tags ? { slots: slotTexts(nodes), tags } : { slots: slotTexts(nodes) };
 }
 
 // Text-node level dedup: an element overlaps an existing unit when ANY of the
@@ -699,7 +711,8 @@ function tryCollectRichUnit(
   if (!needsRichSlots(host)) return false;
   if (seen.has(host) || textCovered(host, seen, nav)) return false;
 
-  const slots = extractRichSlots(host);
+  const rich = richMeta(host);
+  const { slots } = rich;
   if (slots.length < 1) return false;
   const text = slots.join(' ').replace(/\s+/g, ' ').trim();
   if (!okText(text)) return false;
@@ -716,7 +729,7 @@ function tryCollectRichUnit(
     el: host as HTMLElement,
     text,
     kind: classifyKind(host, text),
-    rich: { slots },
+    rich,
   });
   return true;
 }
@@ -857,13 +870,13 @@ function* collectPasses(
     if (!host || host.tagName !== 'DIV' || readonlyLeaf(host) !== leaf || underDone(leaf) || skip(leaf) || inSkip(leaf)) continue;
     const nodes = collectVisibleTextNodes(leaf);
     if (collectVisibleTextNodes(host).some(node => !leaf.contains(node))) continue;
-    const slots = extractRichSlots(leaf);
-    const text = slots.join(' ').replace(/\s+/g, ' ').trim();
+    const rich = richMeta(leaf);
+    const text = rich.slots.join(' ').replace(/\s+/g, ' ').trim();
     if (!okText(text) || nodes.some(node => seen.has(node))) continue;
     seen.add(host);
     seen.add(leaf);
     for (const node of nodes) seen.add(node);
-    units.push({ el: host, text, kind: host === leaf ? 'inner' : 'block', rich: { slots } });
+    units.push({ el: host, text, kind: host === leaf ? 'inner' : 'block', rich });
   }
   const content = siteContentSelector(scope);
   for (const el of matchAll(scope, content ? `${BLOCKS}, button, ${content}` : `${BLOCKS}, button`)) {

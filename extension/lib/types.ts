@@ -141,6 +141,22 @@ export type UnitKind = 'block' | 'inner' | 'inline' | 'nav';
 export interface RichMeta {
   /** Translatable text-node values in document order (NO_TEXT parents skipped). */
   slots: string[];
+  /** Whole-paragraph form of the slots with placeholder tags; set when there are ≥2 slots. */
+  tags?: RichTagLayout;
+}
+
+/**
+ * The paragraph as sent to the model: markup boundaries become numbered
+ * placeholder tags (`<t1>…</t1>`, `<t2/>`); hrefs and attributes stay in the
+ * local skeleton and are never sent.
+ */
+export interface RichTagLayout {
+  /** Source text with placeholder tags. */
+  text: string;
+  /** Tags in source order. A valid translation repeats this exact sequence. */
+  markers: string[];
+  /** gaps[i]: the text before markers[i] (after the last marker for the final entry) holds a slot. */
+  gaps: boolean[];
 }
 
 export interface TranslationUnit {

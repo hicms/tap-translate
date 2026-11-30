@@ -14,11 +14,12 @@ import {
 } from '../renderer';
 import { lookup, store } from '../cache';
 import { hasTranslationText, isUntranslatedSentence } from '../translation-result';
+import { resolveTagged } from '../rich-tags';
 import { isLikelyAlreadyTarget } from '../provider';
 import { hasTargetScript } from '../provider/lang';
 import { translateBatchViaPort, isAbortError } from '../messaging';
 import { getUiMessage } from '../i18n';
-import { isExtensionContextInvalidated, toUserFacingError, userFacing, type TapTranslateErrorCode } from '../errors';
+import { isExtensionContextInvalidated, isMalformedResponse, toUserFacingError, userFacing, type TapTranslateErrorCode } from '../errors';
 import { BatchResults, type SlotJob } from './batch-results';
 import { adaptiveBatchSize, canAffordRetry, retryDelay } from './backoff';
 import { LoadingIndicators } from '../renderer/loading';
@@ -519,7 +520,8 @@ export class ContentSession {
   }
 
   private slotWeight(entry: Entry): number {
-    return Math.max(1, entry.unit.rich?.slots?.length ?? 1);
+    const rich = entry.unit.rich;
+    return rich?.tags ? 1 : Math.max(1, rich?.slots?.length ?? 1);
   }
 
   private flushNow(): void {
@@ -567,11 +569,14 @@ export class ContentSession {
       const missJobs: SlotJob<Entry>[] = [];
       const repairs: SlotJob<Entry>[] = [];
       const accept = (job: SlotJob<Entry>, translation: string): boolean => {
-        if (isUntranslatedSentence(job.text, translation, config.targetLang)) {
+        const rich = job.entry.unit.rich;
+        const slots = rich?.tags ? resolveTagged(rich, translation, config.targetLang) : undefined;
+        if (rich?.tags ? !slots : isUntranslatedSentence(job.text, translation, config.targetLang)) {
           repairs.push(job);
           return false;
         }
         job.translation = translation;
+        job.slots = slots;
         return true;
       };
       results.jobs.forEach((job, i) => {
@@ -618,7 +623,10 @@ export class ContentSession {
           const detail = err instanceof Error ? err.message : String(err);
           console.error('[TapTranslate] batch:', detail);
           const uf = toUserFacingError(err);
-          for (const e of new Set(missJobs.map(job => job.entry))) this.fail(e, uf, gen);
+          // A tagged paragraph the model cannot answer in usable form still has the slot-by-slot path.
+          const tagged = isMalformedResponse(err) ? missJobs.filter(job => job.entry.unit.rich?.tags) : [];
+          repairs.push(...tagged);
+          for (const e of new Set(missJobs.filter(job => !tagged.includes(job)).map(job => job.entry))) this.fail(e, uf, gen);
         }
       }
 
@@ -639,16 +647,41 @@ export class ContentSession {
     const { entry, text } = job;
     if (!this.isCurrent(gen) || entry.status !== 'inflight' || !this.owns(entry.unit)) return;
     this.loading.update(entry.unit, 'retrying');
+    const { targetLang } = this.config;
+    const request = (texts: string[], singleAttempt?: true) => translateBatchViaPort(texts, {
+      sessionId: this.id,
+      targetLang,
+      ports: this.activePorts,
+      signal: this.batchAbort?.signal,
+      singleAttempt,
+    });
+    const stale = (): boolean => !this.isCurrent(gen) || !this.owns(entry.unit);
     try {
-      const [translation] = await translateBatchViaPort([text], {
-        sessionId: this.id,
-        targetLang: this.config.targetLang,
-        ports: this.activePorts,
-        signal: this.batchAbort?.signal,
-        singleAttempt: true,
+      const rich = entry.unit.rich;
+      const [translation] = await request([text], true).catch((err: unknown) => {
+        if (rich?.tags && isMalformedResponse(err)) return [];
+        throw err;
       });
-      if (!this.isCurrent(gen) || !this.owns(entry.unit)) return;
-      if (hasTranslationText(translation) && hasTargetScript(translation, this.config.targetLang)) {
+      if (stale()) return;
+      if (rich?.tags) {
+        const slots = hasTranslationText(translation) ? resolveTagged(rich, translation, targetLang) : undefined;
+        if (slots && hasTargetScript(slots.join(' '), targetLang)) {
+          job.translation = translation;
+          job.slots = slots;
+          this.ignoreFloating(store([{ text, translation }], this.config));
+          return;
+        }
+        // The model could not keep the tags: translate the slots one by one instead.
+        const parts = await request(rich.slots);
+        if (stale()) return;
+        const joined = parts.join(' ');
+        if (
+          parts.length === rich.slots.length && parts.every(hasTranslationText)
+          && hasTargetScript(joined, targetLang)
+          && !isUntranslatedSentence(rich.slots.join(' '), joined, targetLang)
+        ) job.slots = parts;
+        else this.fail(entry, userFacing('RESPONSE_UNTRANSLATED'), gen);
+      } else if (hasTranslationText(translation) && hasTargetScript(translation, targetLang)) {
         job.translation = translation;
         this.ignoreFloating(store([{ text, translation }], this.config));
       } else {
