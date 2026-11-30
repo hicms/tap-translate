@@ -20,6 +20,8 @@ const TARGET_SCRIPT: Record<TargetLang, RegExp> = {
 };
 const WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
 const VERBATIM = /`[^`]*`|\{[^{}]*\}|(?:https?:\/\/|www\.)\S+/gu;
+/** One whitespace-free token joined by - _ / . @ : (slug, path, package, address) is a name, not prose. */
+const IDENTIFIER = /^(?=\S+$)\S*[\p{L}\p{N}][-_/.@:][\p{L}\p{N}]\S*$/u;
 const TITLE_WORD = /^\p{Lu}\p{Ll}[\p{Ll}\p{M}]*$/u;
 
 function scriptRatio(text: string, re: RegExp): number {
@@ -54,6 +56,7 @@ export function hasTargetScript(text: string, targetLang: TargetLang): boolean {
 /** Use clear cross-script evidence and leave short labels or standalone names alone. */
 export function isLikelyForeignSentence(text: string, targetLang: TargetLang): boolean {
   if (hasTargetScript(text, targetLang)) return false;
+  if (IDENTIFIER.test(text.trim())) return false;
   const prose = text.replace(VERBATIM, ' ');
   const punctuated = /[.!?。！？]\s*$/u.test(prose);
   const minWords = punctuated ? 2 : 4;

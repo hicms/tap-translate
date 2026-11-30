@@ -55,6 +55,9 @@ describe('isLikelyForeignSentence', () => {
     expect(isLikelyForeignSentence('The New York Times', 'zh-CN')).toBe(false);
     expect(isLikelyForeignSentence('https://example.com/foo-bar/new-video {user name} 20%', 'zh-CN')).toBe(false);
     expect(isLikelyForeignSentence('欢迎使用 Remotion 视频应用。', 'zh-CN')).toBe(false);
+    for (const id of ['sand-ai/MAGI-2-preview', 'docs/getting-started/install', 'my_package.utils', 'support@example.com']) {
+      expect(isLikelyForeignSentence(id, 'zh-CN')).toBe(false);
+    }
     expect(isLikelyForeignSentence('Hola a todos esta mañana.', 'en')).toBe(false);
   });
 });
