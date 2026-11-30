@@ -49,6 +49,8 @@ export interface MockServer {
   setTranslator(fn: TranslateFn): void;
   setResponseDelay(ms: number): void;
   getRequestCount(): number;
+  /** System message of every completion request, in arrival order. */
+  getSystemPrompts(): string[];
   close(): Promise<void>;
 }
 
@@ -69,6 +71,7 @@ export async function startMockServer(): Promise<MockServer> {
     .join('');
   let responseDelayMs = 0;
   let requestCount = 0;
+  const systemPrompts: string[] = [];
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
@@ -114,6 +117,7 @@ export async function startMockServer(): Promise<MockServer> {
             const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
               messages?: { role?: string; content?: string }[];
             };
+            systemPrompts.push(body.messages?.find((m) => m.role === 'system')?.content ?? '');
             const user = body.messages?.find((m) => m.role === 'user')?.content ?? '{}';
             indexed = JSON.parse(user) as Record<string, string>;
           } catch {
@@ -192,6 +196,9 @@ export async function startMockServer(): Promise<MockServer> {
     },
     setResponseDelay(ms: number) {
       responseDelayMs = Math.max(0, Math.floor(ms));
+    },
+    getSystemPrompts() {
+      return [...systemPrompts];
     },
     getRequestCount() {
       return requestCount;

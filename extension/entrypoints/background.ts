@@ -8,6 +8,7 @@ import {
   clearPendingSiteAuto, readPendingSiteAutos,
 } from '../lib/settings/pending-site-auto';
 import { translateTexts } from '../lib/provider';
+import { sitePromptFor } from '../lib/sites/prompts';
 import { ensureCatalogs, getUiMessage } from '../lib/i18n';
 import {
   ensureContentScript,
@@ -195,8 +196,10 @@ export default defineBackground(() => {
         try {
           const settings = await getSettings();
           const targetLang = normalizeTargetLang(raw.targetLang ?? settings.targetLang);
+          // The hostname comes from the browser-reported sender frame, never from the message.
+          const sitePrompt = fromPopup ? '' : sitePromptFor(settings, hostOf(port.sender?.url));
           const translations = await translateGate.run(
-            () => translateTexts(raw.texts, { ...settings, targetLang }, ac.signal, 0, raw.singleAttempt === true),
+            () => translateTexts(raw.texts, { ...settings, targetLang }, ac.signal, 0, raw.singleAttempt === true, { sitePrompt }),
             ac.signal,
           );
           if (ac.signal.aborted) return;

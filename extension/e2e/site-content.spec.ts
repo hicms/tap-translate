@@ -226,3 +226,45 @@ test('an older frame-config response cannot replace a newer selection', async ({
     expect(mock.getRequestCount()).toBe(1);
   } finally { await mock.close(); }
 });
+
+test('site translation hint: built-in is inherited, a custom hint reaches the model and can be restored', async ({ extContext, extensionId, sw }) => {
+  const mock = await startMockServer();
+  try {
+    await seedSettings(extContext, extensionId, { apiBase: mock.apiBase, uiLocale: 'en' });
+    const page = await extContext.newPage();
+    await page.goto(mock.fixtureUrl('article.html'));
+    const tabId = await getTabId(page, sw);
+    const options = await extContext.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
+
+    const github = options.locator('.site-card[data-builtin]').first();
+    await options.locator('[data-site-host="github.com"]').click();
+    await github.locator('[data-editor-tab="prompt"]').click();
+    await expect(github.locator('[data-site-prompt]')).toHaveValue(/GitHub/);
+    await expect(github.locator('[data-site-prompt]')).toBeDisabled();
+    await expect(options.locator('#saveBtn')).toBeDisabled();
+
+    await options.locator('#addSiteRuleBtn').click();
+    const card = options.locator('.site-card:not([data-builtin])').last();
+    await card.locator('[data-field="host"]').fill('127.0.0.1');
+    await card.locator('[data-editor-tab="prompt"]').click();
+    await expect(card.locator('[data-site-prompt]')).toHaveValue('');
+    await selectOption(card.locator('[data-rule-mode="prompt"]'), 'custom');
+    await card.locator('[data-site-prompt]').fill('  E2E SITE HINT  ');
+    await options.locator('#saveBtn').click();
+    await expect(options.locator('#saveStatus')).toContainText('Saved');
+    expect(await options.evaluate(async () => (await chrome.storage.local.get('siteContentRules')).siteContentRules))
+      .toEqual([{ host: '127.0.0.1', prompt: 'E2E SITE HINT' }]);
+
+    await translateTab(sw, tabId);
+    await expect(page.locator('#p1 .tap-translate-target')).toBeVisible();
+    expect(mock.getSystemPrompts().length).toBeGreaterThan(0);
+    for (const prompt of mock.getSystemPrompts()) expect(prompt).toContain('E2E SITE HINT');
+
+    const edit = options.locator('.site-card').filter({ has: options.locator('[data-site-prompt]:not([disabled])') }).first();
+    await edit.getByRole('button', { name: 'Restore field default', exact: true }).click();
+    await options.locator('#saveBtn').click();
+    await expect(options.locator('#saveStatus')).toContainText('Saved');
+    expect(await options.evaluate(async () => (await chrome.storage.local.get('siteContentRules')).siteContentRules ?? [])).toEqual([]);
+  } finally { await mock.close(); }
+});

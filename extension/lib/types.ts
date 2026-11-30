@@ -73,6 +73,8 @@ export interface SiteContentRule {
   content?: string[];
   /** Missing inherits; [] removes only site-specific exclusions. */
   ignore?: string[];
+  /** Site guidance for the model. Missing inherits the built-in text; '' sends none. */
+  prompt?: string;
 }
 
 /** Full settings — trusted contexts only (background / options / popup). */

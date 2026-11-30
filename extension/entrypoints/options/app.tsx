@@ -182,7 +182,7 @@ function OptionsContent({
           setSiteId(location.siteId);
           setSiteTabs((value) => ({
             ...value,
-            [location.siteId!]: location.field === 'host' ? 'preferences' : 'content',
+            [location.siteId!]: location.field === 'host' ? 'preferences' : location.field === 'prompt' ? 'prompt' : 'content',
           }));
         }
         if (location.providerId) {

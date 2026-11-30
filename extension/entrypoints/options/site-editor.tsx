@@ -6,6 +6,8 @@ import { languageKey, useLocale } from '../../ui/locale';
 import { SUPPORTED_TARGET_LANGS } from '../../lib/settings/schema';
 import type { SiteProfile } from '../../lib/sites/types';
 import { resolveSiteProfile, siteProfiles } from '../../lib/sites';
+import { builtinSitePrompts } from '../../lib/sites/prompts';
+import { SITE_CONTENT_LIMITS } from '../../lib/sites/validation';
 import { resolveContentPolicy } from '../../lib/sites/policy';
 import { checkCurrentPage } from './site-content-check';
 import { contentErrorMessage, DraftError, newSite, readSiteContent, type SiteDraft } from './draft';
@@ -157,6 +159,63 @@ function ContentEditor({
         <p className="hint">{t('contentProtections')}</p>
       </details>
       <p className="hint">{t('contentCheckHelp')}</p>
+    </div>
+  );
+}
+
+function PromptEditor({
+  site,
+  profile,
+  onChange,
+  error,
+}: {
+  site: SiteDraft;
+  profile: SiteProfile | null;
+  onChange: (value: SiteDraft) => void;
+  error: DraftError | null;
+}) {
+  const { t } = useLocale();
+  const builtin = profile ? (builtinSitePrompts[profile.id] ?? '') : '';
+  const invalid = error?.location.siteId === site.id && error.location.field === 'prompt';
+  return (
+    <div className="content-editor">
+      <p className="hint">{t('sitePromptHelp')}</p>
+      <p className="prompt-error" role="alert">
+        {invalid ? error.message : ''}
+      </p>
+      <div className="content-field">
+        <Select
+          label={t('sitePromptSource')}
+          data-rule-mode="prompt"
+          value={site.prompt === undefined ? 'inherit' : 'custom'}
+          onChange={(value) => onChange({ ...site, prompt: value === 'inherit' ? undefined : builtin })}
+          options={[
+            { value: 'inherit', label: t(profile ? 'contentInheritBuiltin' : 'sitePromptInheritNone') },
+            { value: 'custom', label: t('contentCustom') },
+          ]}
+        />
+        <Textarea
+          id={`site-${site.id}-prompt`}
+          data-site-prompt
+          label={t('sitePrompt')}
+          value={site.prompt ?? builtin}
+          disabled={site.prompt === undefined}
+          rows={6}
+          maxLength={SITE_CONTENT_LIMITS.prompt}
+          aria-invalid={invalid ? true : undefined}
+          onChange={(value) => onChange({ ...site, prompt: value })}
+        />
+        <div className="content-field-caption">
+          <p className="hint">{t('sitePromptEmptyHint')}</p>
+          <Button
+            size="sm"
+            variant="ghost"
+            label={t('contentResetField')}
+            onClick={() => onChange({ ...site, prompt: undefined })}
+          />
+        </div>
+      </div>
+      <p className="hint">{t('sitePromptPrivacy')}</p>
     </div>
   );
 }
@@ -358,6 +417,7 @@ export function SiteWorkspace({
                   tabs={[
                     { id: 'preferences', label: t('workspacePreferences') },
                     { id: 'content', label: t('contentRules') },
+                    { id: 'prompt', label: t('sitePromptTab') },
                   ]}
                   value={tab}
                   onChange={(next) => onTab(site.id, next)}
@@ -424,6 +484,18 @@ export function SiteWorkspace({
                     aria-label={t('contentRules')}
                   >
                     <ContentEditor profiles={profiles} site={site} onChange={update} error={error} />
+                  </section>
+                  <section
+                    data-editor-panel="prompt"
+                    hidden={tab !== 'prompt'}
+                    aria-label={t('sitePromptTab')}
+                  >
+                    <PromptEditor
+                      site={site}
+                      profile={resolveSiteProfile(site.host, profiles) ?? null}
+                      onChange={update}
+                      error={error}
+                    />
                   </section>
                 </div>
               </article>

@@ -398,6 +398,7 @@ async function sha256Hex(material: string): Promise<string> {
  */
 export async function providerFingerprint(
   settings: Pick<Settings, 'apiBase' | 'model' | 'customHeaders'> & Partial<Pick<Settings, 'modelParameters'>>,
+  sitePrompt = '',
 ): Promise<string> {
   const material = [
     'v1',
@@ -406,6 +407,8 @@ export async function providerFingerprint(
     PROMPT_VERSION,
     stableHeadersFingerprint(normalizeCustomHeaders(settings.customHeaders)),
     JSON.stringify(settings.modelParameters ?? defaultModelParameters()),
+    // Appended only when set, so sites without guidance keep their existing cache.
+    ...(sitePrompt ? ['site', sitePrompt] : []),
   ].join('\u0000');
   return sha256Hex(material);
 }

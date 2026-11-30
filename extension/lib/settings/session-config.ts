@@ -3,6 +3,7 @@ import { providerFingerprint } from './schema';
 import { normalizeTargetLang } from './schema';
 import { resolveSiteProfile } from '../sites';
 import { effectiveForHost } from './storage';
+import { sitePromptFor } from '../sites/prompts';
 
 function newSessionId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -26,7 +27,7 @@ export async function buildPublicSessionConfig(
     mode: (overrides?.mode ?? eff.mode) as TranslationMode,
     maxConcurrent: settings.maxConcurrent,
     batchSize: settings.modelParameters.responseFormat === 'plain_text' ? 1 : settings.batchSize,
-    providerFingerprint: await providerFingerprint(settings),
+    providerFingerprint: await providerFingerprint(settings, sitePromptFor(settings, host)),
     disabled: eff.disabled,
     siteProfile: settings.builtinSiteProfiles == null ? undefined : resolveSiteProfile(host, settings.builtinSiteProfiles) ?? null,
     siteContentRule: { host, ...settings.siteContentRules.find(rule => rule.host === host) },

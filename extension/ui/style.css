@@ -94,7 +94,8 @@ summary:focus-visible {
 }
 .is-error,
 .thinking-error,
-.content-error {
+.content-error,
+.prompt-error {
   color: var(--color-text-red);
 }
 .is-ok {

@@ -15,7 +15,12 @@ import {
 import { parseThinkingPatch } from '../../lib/settings/thinking-override';
 import { resolveThinking } from '../../lib/provider/thinking';
 import { siteProfiles } from '../../lib/sites';
-import { normalizeSiteContentRules, SiteContentValidationError } from '../../lib/sites/validation';
+import {
+  normalizeSiteContentRules,
+  normalizeSitePrompt,
+  SITE_CONTENT_LIMITS,
+  SiteContentValidationError,
+} from '../../lib/sites/validation';
 import type { Translate } from '../../ui/locale';
 
 export const numericParameters = [
@@ -52,6 +57,8 @@ export interface SiteDraft {
   targetLang: Settings['targetLang'] | '';
   content?: string;
   ignore?: string;
+  /** undefined inherits the built-in guidance; '' sends none. */
+  prompt?: string;
 }
 export interface OptionsDraft
   extends Pick<Settings, 'targetLang' | 'uiLocale' | 'mode' | 'activeProviderId' | 'builtinSiteProfiles'> {
@@ -149,6 +156,7 @@ export function optionsDraft(settings: Settings): OptionsDraft {
         targetLang: rule?.targetLang ?? '',
         content: content?.content?.join('\n'),
         ignore: content?.ignore?.join('\n'),
+        prompt: content?.prompt,
       };
     }),
   };
@@ -275,6 +283,8 @@ export function readProvider(provider: ProviderDraft, t: Translate, validate = t
 }
 
 export function contentErrorMessage(error: unknown, t: Translate): string {
+  if (error instanceof SiteContentValidationError && error.field === 'prompt')
+    return t('sitePromptLimitError', [SITE_CONTENT_LIMITS.prompt]);
   if (error instanceof SiteContentValidationError)
     return t(error.code === 'syntax' ? 'contentSyntaxError' : 'contentLimitError', [
       error.field ? t(error.field === 'content' ? 'contentSelectors' : 'ignoreSelectors') : t('contentRules'),
@@ -300,6 +310,15 @@ export function readSiteContent(site: SiteDraft, t: Translate, validate = true):
       siteId: site.id,
       field: error instanceof SiteContentValidationError ? (error.field ?? 'content') : 'host',
     });
+  }
+}
+/** Kept apart from readSiteContent: the page check only accepts selector fields. */
+export function readSitePrompt(site: SiteDraft, t: Translate): string | undefined {
+  if (site.prompt === undefined) return undefined;
+  try {
+    return normalizeSitePrompt(site.prompt);
+  } catch (error) {
+    throw new DraftError(contentErrorMessage(error, t), { siteId: site.id, field: 'prompt' });
   }
 }
 export function readOptions(draft: OptionsDraft, t: Translate, validate = true): Partial<Settings> {
@@ -332,7 +351,10 @@ export function readOptions(draft: OptionsDraft, t: Translate, validate = true):
     };
     if (Object.keys(rule).length > 1) siteRules.push(rule);
     const content = readSiteContent(site, t, validate);
-    if (content.content !== undefined || content.ignore !== undefined) contentRules.push(content);
+    const prompt = readSitePrompt(site, t);
+    if (content.content !== undefined || content.ignore !== undefined || prompt !== undefined) {
+      contentRules.push({ ...content, ...(prompt !== undefined ? { prompt } : {}) });
+    }
   }
   return {
     providers,

@@ -17,7 +17,14 @@ function estimateMaxTokens(texts: string[]): number {
   return Math.min(8192, Math.max(1024, Math.ceil((chars / 4) * 3) + 128));
 }
 
-async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal, singleAttempt = false): Promise<string> {
+/** Per-request context that is not part of the saved provider settings. */
+export interface TranslateContext {
+  sitePrompt?: string;
+}
+
+async function callLLM(
+  texts: string[], settings: Settings, signal?: AbortSignal, singleAttempt = false, context: TranslateContext = {},
+): Promise<string> {
   const plainText = settings.modelParameters.responseFormat === 'plain_text';
   const indexed: Record<string, string> = {};
   texts.forEach((t, i) => {
@@ -30,8 +37,8 @@ async function callLLM(texts: string[], settings: Settings, signal?: AbortSignal
       model: settings.model || 'deepseek-v4-flash',
       messages: [
         { role: 'system', content: plainText
-          ? buildPlainTextPrompt(settings.targetLang, settings.modelParameters.systemPrompt)
-          : [buildSystemPrompt(settings.targetLang), settings.modelParameters?.systemPrompt].filter(Boolean).join('\n\n') },
+          ? buildPlainTextPrompt(settings.targetLang, settings.modelParameters.systemPrompt, context.sitePrompt)
+          : [buildSystemPrompt(settings.targetLang, context.sitePrompt), settings.modelParameters?.systemPrompt].filter(Boolean).join('\n\n') },
         { role: 'user', content: plainText ? texts[0] : JSON.stringify(indexed) },
       ],
     },
@@ -120,6 +127,7 @@ export async function translateTexts(
   signal?: AbortSignal,
   depth = 0,
   singleAttempt = false,
+  context: TranslateContext = {},
 ): Promise<string[]> {
   if (!texts.length) return [];
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -132,12 +140,12 @@ export async function translateTexts(
       const translations: string[] = [];
       for (const text of texts) {
         signal?.throwIfAborted();
-        translations.push(await callLLM([text], settings, signal, singleAttempt));
+        translations.push(await callLLM([text], settings, signal, singleAttempt, context));
         signal?.throwIfAborted();
       }
       return translations;
     }
-    content = await callLLM(texts, settings, signal);
+    content = await callLLM(texts, settings, signal, false, context);
   } catch (err) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     // A fetch/body abort without our signal being cancelled is an upstream
@@ -169,9 +177,9 @@ export async function translateTexts(
       });
     }
     const mid = Math.ceil(texts.length / 2);
-    const left = await translateTexts(texts.slice(0, mid), settings, signal, depth + 1);
+    const left = await translateTexts(texts.slice(0, mid), settings, signal, depth + 1, false, context);
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const right = await translateTexts(texts.slice(mid), settings, signal, depth + 1);
+    const right = await translateTexts(texts.slice(mid), settings, signal, depth + 1, false, context);
     return [...left, ...right];
   }
 }

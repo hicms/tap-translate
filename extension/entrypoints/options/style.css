@@ -292,6 +292,7 @@
   overflow-wrap: anywhere;
 }
 .content-error:empty,
+.prompt-error:empty,
 .content-check-results:empty {
   display: none;
 }

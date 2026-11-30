@@ -1,11 +1,12 @@
 import type { SiteContentRule } from '../types';
 import { normalizeSiteHost } from '../settings/site-host';
 
-export const SITE_CONTENT_LIMITS = { hosts: 200, selectors: 100, selectorLength: 2048, bytes: 256 * 1024 } as const;
+export const SITE_CONTENT_LIMITS = { hosts: 200, selectors: 100, selectorLength: 2048, prompt: 2000, bytes: 256 * 1024 } as const;
 export type SelectorField = 'content' | 'ignore';
+export type SiteRuleField = SelectorField | 'prompt';
 
 export class SiteContentValidationError extends Error {
-  constructor(readonly code: 'syntax' | 'limit' | 'shape', readonly field?: SelectorField, readonly line?: number) {
+  constructor(readonly code: 'syntax' | 'limit' | 'shape', readonly field?: SiteRuleField, readonly line?: number) {
     super(`siteContentRules: ${code}${field ? ` (${field}, line ${line ?? 1})` : ''}`);
     this.name = 'SiteContentValidationError';
   }
@@ -28,6 +29,13 @@ export function normalizeSelectors(raw: unknown, field: SelectorField, doc?: Doc
   return out;
 }
 
+export function normalizeSitePrompt(raw: unknown): string {
+  if (typeof raw !== 'string') throw new SiteContentValidationError('shape', 'prompt');
+  const prompt = raw.replace(/\r\n?/g, '\n').trim();
+  if (prompt.length > SITE_CONTENT_LIMITS.prompt) throw new SiteContentValidationError('limit', 'prompt');
+  return prompt;
+}
+
 /** Storage/service-worker validation is structural; DOM callers also validate CSS. */
 export function normalizeSiteContentRules(raw: unknown, doc: Document | null | undefined = typeof document === 'undefined' ? undefined : document): SiteContentRule[] {
   if (!Array.isArray(raw)) throw new SiteContentValidationError('shape');
@@ -44,6 +52,7 @@ export function normalizeSiteContentRules(raw: unknown, doc: Document | null | u
       host,
       ...(value.content !== undefined ? { content: normalizeSelectors(value.content, 'content', doc) } : {}),
       ...(value.ignore !== undefined ? { ignore: normalizeSelectors(value.ignore, 'ignore', doc) } : {}),
+      ...(value.prompt !== undefined ? { prompt: normalizeSitePrompt(value.prompt) } : {}),
     };
-  }).filter(rule => rule.content !== undefined || rule.ignore !== undefined);
+  }).filter(rule => rule.content !== undefined || rule.ignore !== undefined || rule.prompt !== undefined);
 }
