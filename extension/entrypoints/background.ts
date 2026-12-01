@@ -3,7 +3,9 @@ import {
   getSettings, saveSettings, effectiveForHost, hostOf, upsertSiteRule,
 } from '../lib/settings/storage';
 import { createDefaultSettings, normalizeInputTranslate, normalizeTargetLang } from '../lib/settings/schema';
-import { injectIntoOpenTabs, syncInputTranslateScript } from '../lib/input-translate/register';
+import {
+  activateAfterAccessGranted, injectIntoOpenTabs, syncInputTranslateScript,
+} from '../lib/input-translate/register';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
 import {
   clearPendingSiteAuto, readPendingSiteAutos,
@@ -120,6 +122,15 @@ export default defineBackground(() => {
         await contextMenuManager.updateOrRecreate(settings.uiLocale);
       })();
     }
+  });
+
+  // Access granted later, from Settings or the browser's own site access controls, has to take
+  // effect at once instead of at the next restart or page load.
+  chrome.permissions.onAdded.addListener((added) => {
+    if (!added.origins?.length) return;
+    void getSettings()
+      .then((settings) => (settings.inputTranslate.enabled ? activateAfterAccessGranted() : undefined))
+      .catch((error) => console.warn('[TapTranslate] input translation script sync failed:', error));
   });
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {

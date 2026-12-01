@@ -171,12 +171,15 @@ export function Check({
   checked,
   onChange,
   hint,
+  children,
 }: {
   id: string;
   label: string;
   checked: boolean;
   onChange: (value: boolean) => void;
   hint?: string;
+  /** Extra content shown under the checkbox, such as a notice with an action. */
+  children?: ReactNode;
 }) {
   const locked = useContext(FormDisabled);
   return (
@@ -189,6 +192,7 @@ export function Check({
         description={hint}
         width="100%"
       />
+      {children}
     </div>
   );
 }

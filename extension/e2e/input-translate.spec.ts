@@ -244,3 +244,87 @@ test.describe('input translation settings page', () => {
     }
   });
 });
+
+async function openReading(context: import('@playwright/test').BrowserContext, extensionId: string): Promise<Page> {
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${extensionId}/options.html#section-reading`);
+  await settingsTab(options, 'reading');
+  return options;
+}
+
+type AccessProbe = { __accessRequests: unknown[]; __accessGranted: boolean };
+
+/** Headless Chromium cannot answer the native prompt, so the page's permission calls are answered here. */
+async function stubAccess(page: Page, answer: boolean): Promise<void> {
+  await page.evaluate((grant) => {
+    const probe = window as unknown as AccessProbe;
+    probe.__accessRequests = [];
+    probe.__accessGranted = false;
+    chrome.permissions.contains = (async () => probe.__accessGranted) as typeof chrome.permissions.contains;
+    chrome.permissions.request = (async (request: chrome.permissions.Permissions) => {
+      probe.__accessRequests.push(request);
+      probe.__accessGranted = grant;
+      return grant;
+    }) as typeof chrome.permissions.request;
+  }, answer);
+}
+
+const accessRequests = (page: Page) => page.evaluate(() => (window as unknown as AccessProbe).__accessRequests);
+const storedInputTranslate = (sw: Worker) =>
+  sw.evaluate(async () => (await chrome.storage.sync.get('inputTranslate')).inputTranslate);
+
+test.describe('input translation access notice', () => {
+  // The default test build has no https access, so a setting that is already on has none either.
+  test('offers to grant the missing https access when the setting is on without it', async ({ extContext, extensionId, sw }) => {
+    await configure(sw, { enabled: true, lang: 'en', intervalMs: 500 });
+    const options = await openReading(extContext, extensionId);
+    const notice = options.locator('#inputTranslateAccessNotice');
+    await expect(notice).toBeVisible();
+
+    // Unchecking means the user is turning it off, so there is nothing left to warn about.
+    const checkbox = options.locator('#inputTranslateEnabled').getByRole('checkbox');
+    await checkbox.uncheck();
+    await expect(notice).toBeHidden();
+    await checkbox.check();
+    await expect(notice).toBeVisible();
+
+    await stubAccess(options, true);
+    await options.locator('#inputTranslateGrant').click();
+    await expect(notice).toBeHidden();
+    expect(await accessRequests(options)).toEqual([{ origins: ['https://*/*'] }]);
+  });
+
+  test('saving another input translation change asks for the missing access first', async ({ extContext, extensionId, sw }) => {
+    const mock = await startMockServer();
+    try {
+      await seedSettings(extContext, extensionId, { apiBase: mock.apiBase });
+      await configure(sw, { enabled: true, lang: 'en', intervalMs: 500 });
+      const options = await openReading(extContext, extensionId);
+
+      await stubAccess(options, false);
+      await options.locator('#inputTranslateInterval input').fill('400');
+      await options.locator('#saveBtn').click();
+      await expect(options.locator('#saveStatus')).toContainText('Access to https sites was not granted');
+      expect(await storedInputTranslate(sw)).toEqual({ enabled: true, lang: 'en', intervalMs: 500 });
+
+      await stubAccess(options, true);
+      await options.locator('#saveBtn').click();
+      await expect.poll(() => storedInputTranslate(sw)).toEqual({ enabled: true, lang: 'en', intervalMs: 400 });
+      expect(await accessRequests(options)).toEqual([{ origins: ['https://*/*'] }]);
+    } finally {
+      await mock.close();
+    }
+  });
+});
+
+test.describe('input translation access notice with access granted', () => {
+  test.use({ testHostPermissions: ['https://*/*'] });
+
+  test('shows no notice', async ({ extContext, extensionId, sw }) => {
+    await configure(sw, { enabled: true, lang: 'en', intervalMs: 500 });
+    const options = await openReading(extContext, extensionId);
+    await expect(options.locator('#inputTranslateEnabled').getByRole('checkbox')).toBeChecked();
+    expect(await options.evaluate(() => chrome.permissions.contains({ origins: ['https://*/*'] }))).toBe(true);
+    await expect(options.locator('#inputTranslateAccessNotice')).toHaveCount(0);
+  });
+});

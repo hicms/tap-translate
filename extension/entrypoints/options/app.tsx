@@ -11,6 +11,7 @@ import {
   assertSecureApiBase,
   validationCodeOf,
 } from '../../lib/settings/schema';
+import { hasInputTranslateAccess, requestInputTranslateAccess } from '../../lib/input-translate/permission';
 import { INPUT_TRANSLATE_PERMISSION_ORIGIN } from '../../lib/input-translate/register';
 import { getSettings, saveSettings } from '../../lib/settings/storage';
 import { ensureApiHostPermission, testConnection } from '../../lib/provider/connection';
@@ -93,6 +94,26 @@ function OptionsContent({
     if (!isError) statusTimer.current = setTimeout(() => setStatus({ text: '', error: false }), 2500);
   }
   useEffect(() => () => clearTimeout(statusTimer.current), []);
+  // null until the browser has answered; the notice only shows for a definite "not granted".
+  const [inputTranslateAccess, setInputTranslateAccess] = useState<boolean | null>(null);
+  useEffect(() => {
+    let current = true;
+    const check = () => {
+      void hasInputTranslateAccess().then((granted) => {
+        if (current) setInputTranslateAccess(granted);
+      });
+    };
+    check();
+    // The bundled typings leave removeListener off these two events, but the browser has it.
+    const changes = [chrome.permissions.onAdded, chrome.permissions.onRemoved] as unknown as chrome.events.Event<
+      () => void
+    >[];
+    for (const event of changes) event.addListener(check);
+    return () => {
+      current = false;
+      for (const event of changes) event.removeListener(check);
+    };
+  }, []);
   useEffect(() => {
     const sync = () => setSection(currentSection());
     window.addEventListener('hashchange', sync);
@@ -217,9 +238,11 @@ function OptionsContent({
         : String(failure);
   }
   async function ensureHostPermissions(patch: Partial<Settings>) {
-    const inputTranslateEnabling = patch.inputTranslate?.enabled === true && !baseline.current.inputTranslate.enabled;
+    // Asking again costs nothing when the access is already granted (no prompt appears), and it
+    // repairs a setting that was switched on elsewhere, for example by sync, without the access.
+    const inputTranslateOn = patch.inputTranslate?.enabled === true;
     const origins = [
-      ...(inputTranslateEnabling ? [INPUT_TRANSLATE_PERMISSION_ORIGIN] : []),
+      ...(inputTranslateOn ? [INPUT_TRANSLATE_PERMISSION_ORIGIN] : []),
       ...new Set(
         (patch.siteRules ?? [])
           .filter(
@@ -235,8 +258,16 @@ function OptionsContent({
       ),
     ];
     if (origins.length && !(await chrome.permissions.request({ origins }).catch(() => false)))
-      throw new Error(t(inputTranslateEnabling ? 'inputTranslatePermissionDenied' : 'sitePermissionDenied'));
+      throw new Error(t(inputTranslateOn ? 'inputTranslatePermissionDenied' : 'sitePermissionDenied'));
+    if (inputTranslateOn) setInputTranslateAccess(true);
   }
+  function grantInputTranslateAccess() {
+    // Straight from the click: the browser only shows its prompt for a user gesture.
+    void requestInputTranslateAccess().then(setInputTranslateAccess);
+  }
+  // Saved as on and still checked in the form, yet the browser never granted the https access.
+  const inputTranslateNeedsAccess =
+    inputTranslateAccess === false && baseline.current.inputTranslate.enabled && draft.inputTranslate.enabled;
   async function persist(patch: Partial<Settings>, permissionRequested = false) {
     if ((patch.siteRules || patch.inputTranslate) && !permissionRequested) await ensureHostPermissions(patch);
     const saved = await saveSettings(patch);
@@ -430,7 +461,22 @@ function OptionsContent({
                   hint={t('inputTranslateEnabledHint')}
                   checked={draft.inputTranslate.enabled}
                   onChange={(enabled) => edit({ inputTranslate: { ...draft.inputTranslate, enabled } })}
-                />
+                >
+                  {inputTranslateNeedsAccess ? (
+                    <div className="access-notice">
+                      <p id="inputTranslateAccessNotice" className="hint is-error">
+                        {t('inputTranslateNeedsAccess')}
+                      </p>
+                      <Button
+                        id="inputTranslateGrant"
+                        size="sm"
+                        label={t('inputTranslateGrantAccess')}
+                        isDisabled={busy}
+                        onClick={grantInputTranslateAccess}
+                      />
+                    </div>
+                  ) : null}
+                </Check>
                 <Select
                   id="inputTranslateLang"
                   label={t('inputTranslateLang')}

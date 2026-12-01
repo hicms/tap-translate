@@ -460,5 +460,7 @@
   "inputTranslateWorking": {"message": "正在翻译…"},
   "inputTranslateWriteFailed": {"message": "该输入框不接受写入译文。"},
   "inputTranslateEmpty": {"message": "翻译结果为空。"},
-  "inputTranslateChanged": {"message": "翻译期间输入框内容有变化，未替换译文。"}
+  "inputTranslateChanged": {"message": "翻译期间输入框内容有变化，未替换译文。"},
+  "inputTranslateNeedsAccess": {"message": "输入框翻译已开启，但尚未获得所有 https 网站的访问权限，因此在 https 页面上不会生效。"},
+  "inputTranslateGrantAccess": {"message": "授予权限"}
 }

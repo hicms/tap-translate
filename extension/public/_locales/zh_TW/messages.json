@@ -460,5 +460,7 @@
   "inputTranslateWorking": {"message": "翻譯中…"},
   "inputTranslateWriteFailed": {"message": "此輸入框不接受寫入譯文。"},
   "inputTranslateEmpty": {"message": "翻譯結果為空。"},
-  "inputTranslateChanged": {"message": "翻譯期間輸入框內容有變動，未替換譯文。"}
+  "inputTranslateChanged": {"message": "翻譯期間輸入框內容有變動，未替換譯文。"},
+  "inputTranslateNeedsAccess": {"message": "輸入框翻譯已開啟，但尚未取得所有 https 網站的存取權限，因此在 https 頁面上不會生效。"},
+  "inputTranslateGrantAccess": {"message": "授予權限"}
 }

@@ -42,3 +42,12 @@ export async function injectIntoOpenTabs(): Promise<void> {
     }),
   ]));
 }
+
+/**
+ * Access granted after the setting was already on: a registration made without it may have
+ * failed, and tabs that are already open only get the script by hand.
+ */
+export async function activateAfterAccessGranted(): Promise<void> {
+  await syncInputTranslateScript(true);
+  await injectIntoOpenTabs();
+}

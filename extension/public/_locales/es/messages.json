@@ -460,5 +460,7 @@
   "inputTranslateWorking": {"message": "Traduciendo…"},
   "inputTranslateWriteFailed": {"message": "Este campo no aceptó la traducción."},
   "inputTranslateEmpty": {"message": "La traducción llegó vacía."},
-  "inputTranslateChanged": {"message": "El texto cambió durante la traducción, así que no se aplicó."}
+  "inputTranslateChanged": {"message": "El texto cambió durante la traducción, así que no se aplicó."},
+  "inputTranslateNeedsAccess": {"message": "La traducción de campos de texto está activada, pero no se ha concedido acceso a todos los sitios https, por lo que no funciona en páginas https."},
+  "inputTranslateGrantAccess": {"message": "Conceder acceso"}
 }

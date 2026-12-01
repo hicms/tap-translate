@@ -23,7 +23,7 @@ vi.stubGlobal('chrome', { scripting, tabs });
 
 const {
   INPUT_TRANSLATE_FILE, INPUT_TRANSLATE_MATCHES, INPUT_TRANSLATE_SCRIPT_ID,
-  injectIntoOpenTabs, syncInputTranslateScript,
+  activateAfterAccessGranted, injectIntoOpenTabs, syncInputTranslateScript,
 } = await import('../lib/input-translate/register');
 
 beforeEach(() => {
@@ -85,5 +85,27 @@ describe('injectIntoOpenTabs', () => {
       target: { tabId: 3, allFrames: true },
       files: [INPUT_TRANSLATE_FILE],
     });
+  });
+});
+
+describe('activateAfterAccessGranted', () => {
+  it('registers the script, then reaches tabs that are already open', async () => {
+    tabs.query.mockResolvedValueOnce([{ id: 7 }]);
+    await activateAfterAccessGranted();
+    expect(registered.size).toBe(1);
+    expect(scripting.executeScript).toHaveBeenCalledWith({
+      target: { tabId: 7, allFrames: true },
+      files: [INPUT_TRANSLATE_FILE],
+    });
+    expect(scripting.registerContentScripts.mock.invocationCallOrder[0])
+      .toBeLessThan(scripting.executeScript.mock.invocationCallOrder[0]!);
+  });
+
+  it('repairs a registration that failed earlier for lack of access', async () => {
+    scripting.registerContentScripts.mockRejectedValueOnce(new Error('no access'));
+    await expect(syncInputTranslateScript(true)).rejects.toThrow('no access');
+    expect(registered.size).toBe(0);
+    await activateAfterAccessGranted();
+    expect(registered.size).toBe(1);
   });
 });

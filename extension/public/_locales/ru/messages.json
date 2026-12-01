@@ -460,5 +460,7 @@
   "inputTranslateWorking": {"message": "Перевод…"},
   "inputTranslateWriteFailed": {"message": "Это поле не приняло перевод."},
   "inputTranslateEmpty": {"message": "Перевод оказался пустым."},
-  "inputTranslateChanged": {"message": "Текст изменился во время перевода, поэтому перевод не применён."}
+  "inputTranslateChanged": {"message": "Текст изменился во время перевода, поэтому перевод не применён."},
+  "inputTranslateNeedsAccess": {"message": "Перевод полей ввода включён, но доступ ко всем сайтам https не предоставлен, поэтому на страницах https он не работает."},
+  "inputTranslateGrantAccess": {"message": "Предоставить доступ"}
 }

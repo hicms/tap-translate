@@ -834,5 +834,7 @@
   "inputTranslateWorking": {"message": "Translating…"},
   "inputTranslateWriteFailed": {"message": "This field did not accept the translation."},
   "inputTranslateEmpty": {"message": "The translation came back empty."},
-  "inputTranslateChanged": {"message": "The text changed while translating, so the translation was not applied."}
+  "inputTranslateChanged": {"message": "The text changed while translating, so the translation was not applied."},
+  "inputTranslateNeedsAccess": {"message": "Input translation is on, but access to all https sites has not been granted, so it does not work on https pages."},
+  "inputTranslateGrantAccess": {"message": "Grant access"}
 }
