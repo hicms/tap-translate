@@ -449,5 +449,16 @@
   "gistErrorPENDING": {"message":"The upload result is still unknown. Check the pending upload or continue searching; it will not be retried automatically."},
   "gistErrorVERIFY": {"message":"The uploaded backup could not be verified. Do not treat it as a successful backup yet."},
   "gistErrorNO_CONNECTION": {"message":"Connect to GitHub first."},
-  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."}
+  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."},
+  "inputTranslateEnabled": {"message": "Traduire les champs de saisie avec un triple espace"},
+  "inputTranslateEnabledHint": {"message": "Appuyez trois fois rapidement sur Espace dans n’importe quel champ de texte pour traduire tout son contenu. Fonctionne sur les sites https, localhost et 127.0.0.1, et demande l’accès à tous les sites https."},
+  "inputTranslateLang": {"message": "Langue de traduction des champs de saisie"},
+  "inputTranslateInterval": {"message": "Intervalle entre les espaces (ms)"},
+  "inputTranslateIntervalHint": {"message": "Pause maximale entre les appuis, de $1 à $2 ms."},
+  "errInputTranslateInterval": {"message": "Saisissez un nombre entier de millisecondes entre $1 et $2."},
+  "inputTranslatePermissionDenied": {"message": "L’accès aux sites https n’a pas été accordé ; la traduction des champs de saisie n’est donc pas activée."},
+  "inputTranslateWorking": {"message": "Traduction…"},
+  "inputTranslateWriteFailed": {"message": "Ce champ n’a pas accepté la traduction."},
+  "inputTranslateEmpty": {"message": "La traduction est revenue vide."},
+  "inputTranslateChanged": {"message": "Le texte a changé pendant la traduction ; elle n’a pas été appliquée."}
 }

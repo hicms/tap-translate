@@ -46,7 +46,7 @@ async function optionLabel(control: Locator, value: string): Promise<string> {
     '': 'siteUseGlobal',
   };
   let key = names[value] ?? value;
-  if (field === 'uiLocale' || /targetLang/.test(field)) {
+  if (field === 'uiLocale' || /targetLang|inputTranslateLang/.test(field)) {
     const code = value.replace('-', '');
     key = value
       ? `${field === 'uiLocale' ? 'uiLanguage' : 'targetLanguage'}${code[0]!.toUpperCase()}${code.slice(1)}`

@@ -823,5 +823,16 @@
   "gistErrorPENDING": {"message":"The upload result is still unknown. Check the pending upload or continue searching; it will not be retried automatically."},
   "gistErrorVERIFY": {"message":"The uploaded backup could not be verified. Do not treat it as a successful backup yet."},
   "gistErrorNO_CONNECTION": {"message":"Connect to GitHub first."},
-  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."}
+  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."},
+  "inputTranslateEnabled": {"message": "Translate input fields with triple Space"},
+  "inputTranslateEnabledHint": {"message": "Press Space three times quickly in any text field to translate everything in it. Works on https sites plus localhost and 127.0.0.1, and asks for access to all https sites."},
+  "inputTranslateLang": {"message": "Input translation language"},
+  "inputTranslateInterval": {"message": "Space press interval (ms)"},
+  "inputTranslateIntervalHint": {"message": "Longest pause between presses, from $1 to $2 ms."},
+  "errInputTranslateInterval": {"message": "Enter a whole number of milliseconds from $1 to $2."},
+  "inputTranslatePermissionDenied": {"message": "Access to https sites was not granted, so input translation was not enabled."},
+  "inputTranslateWorking": {"message": "Translating…"},
+  "inputTranslateWriteFailed": {"message": "This field did not accept the translation."},
+  "inputTranslateEmpty": {"message": "The translation came back empty."},
+  "inputTranslateChanged": {"message": "The text changed while translating, so the translation was not applied."}
 }

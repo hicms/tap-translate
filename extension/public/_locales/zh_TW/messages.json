@@ -449,5 +449,16 @@
   "gistErrorPENDING": {"message":"The upload result is still unknown. Check the pending upload or continue searching; it will not be retried automatically."},
   "gistErrorVERIFY": {"message":"The uploaded backup could not be verified. Do not treat it as a successful backup yet."},
   "gistErrorNO_CONNECTION": {"message":"Connect to GitHub first."},
-  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."}
+  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."},
+  "inputTranslateEnabled": {"message": "連按三次空白鍵翻譯輸入框"},
+  "inputTranslateEnabledHint": {"message": "在任何文字輸入框中快速連按三次空白鍵，即可翻譯框內全部內容。支援 https 網站以及 localhost 和 127.0.0.1，開啟時會要求存取所有 https 網站的權限。"},
+  "inputTranslateLang": {"message": "輸入框翻譯語言"},
+  "inputTranslateInterval": {"message": "空白鍵間隔（毫秒）"},
+  "inputTranslateIntervalHint": {"message": "兩次按鍵之間允許的最長間隔，範圍 $1 到 $2 毫秒。"},
+  "errInputTranslateInterval": {"message": "請輸入 $1 到 $2 之間的整數毫秒數。"},
+  "inputTranslatePermissionDenied": {"message": "未取得 https 網站的存取權限，因此沒有開啟輸入框翻譯。"},
+  "inputTranslateWorking": {"message": "翻譯中…"},
+  "inputTranslateWriteFailed": {"message": "此輸入框不接受寫入譯文。"},
+  "inputTranslateEmpty": {"message": "翻譯結果為空。"},
+  "inputTranslateChanged": {"message": "翻譯期間輸入框內容有變動，未替換譯文。"}
 }

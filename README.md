@@ -30,6 +30,7 @@ The extension translates pages through the API you configure and caches translat
 - Automatic retry with backoff; click-to-retry on persistent failures
 - Local translation cache (memory + `chrome.storage.local` LRU)
 - Selection overlay + context menu
+- Optional input translation: with it on (Settings → Reading), pressing Space three times quickly in a text field (input, textarea, contenteditable; never password fields) translates the whole field into the language you choose (default English). The press interval is configurable and Esc cancels. This is the only feature that keeps a script on pages: it runs on all https sites plus `localhost` and `127.0.0.1`, so enabling it asks for access to all https sites, and the field's text is read only when you trigger it.
 - Shortcuts: `Alt+T` translate/restore, `Alt+M` mode toggle
 - Per-site rules (auto-translate / blocklist)
 - Unified export/import of all settings, credentials, rule snapshots, valid cache and setup state, with a sensitive-data confirmation before export

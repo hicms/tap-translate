@@ -95,6 +95,22 @@ describe('full backup', () => {
     expect((await saveSettings(reset.settings)).builtinSiteProfiles).toBeNull();
   });
 
+  it('keeps input translation settings through a backup and restores backups that predate them', async () => {
+    const backup = await populated();
+    await saveSettings({ inputTranslate: { enabled: true, lang: 'es', intervalMs: 350 } });
+    const withSetting = JSON.parse(JSON.stringify(await createFullBackup()));
+    expect(withSetting.settings.inputTranslate).toEqual({ enabled: true, lang: 'es', intervalMs: 350 });
+    browser();
+    expect((await restoreFullBackup(parseFullBackup(withSetting))).inputTranslate).toEqual(withSetting.settings.inputTranslate);
+
+    const older = JSON.parse(JSON.stringify(backup));
+    delete older.settings.inputTranslate;
+    const parsed = parseFullBackup(older);
+    expect(parsed.settings.inputTranslate).toEqual({ enabled: false, lang: 'en', intervalMs: 500 });
+    browser();
+    expect((await restoreFullBackup(parsed)).inputTranslate).toEqual(parsed.settings.inputTranslate);
+  });
+
   it.each(['version', 'schema', 'credentials', 'missing', 'origin', 'cache', 'model', 'mode'])('rejects damaged %s before writes', async damage => {
     const backup = await populated();
     const raw = JSON.parse(JSON.stringify(backup));

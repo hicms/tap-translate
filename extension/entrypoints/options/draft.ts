@@ -1,4 +1,5 @@
 import type {
+  InputTranslateSettings,
   ModelParameters,
   ProviderConfig,
   ProviderModel,
@@ -7,6 +8,7 @@ import type {
   SiteRule,
 } from '../../lib/types';
 import {
+  INPUT_TRANSLATE_INTERVAL,
   activeProviderFields,
   normalizeCustomHeaders,
   normalizeSiteHost,
@@ -60,10 +62,14 @@ export interface SiteDraft {
   /** undefined inherits the built-in guidance; '' sends none. */
   prompt?: string;
 }
+export interface InputTranslateDraft extends Omit<InputTranslateSettings, 'intervalMs'> {
+  intervalMs: string;
+}
 export interface OptionsDraft
   extends Pick<Settings, 'targetLang' | 'uiLocale' | 'mode' | 'activeProviderId' | 'builtinSiteProfiles'> {
   providers: ProviderDraft[];
   sites: SiteDraft[];
+  inputTranslate: InputTranslateDraft;
 }
 export interface ErrorLocation {
   providerId?: string;
@@ -142,6 +148,7 @@ export function optionsDraft(settings: Settings): OptionsDraft {
     uiLocale: settings.uiLocale,
     mode: settings.mode,
     activeProviderId: settings.activeProviderId,
+    inputTranslate: { ...settings.inputTranslate, intervalMs: String(settings.inputTranslate.intervalMs) },
     providers: settings.providers.map(providerDraft),
     sites: [...hosts].map((host) => {
       const rule = settings.siteRules.find((item) => item.host === host);
@@ -321,6 +328,17 @@ export function readSitePrompt(site: SiteDraft, t: Translate): string | undefine
     throw new DraftError(contentErrorMessage(error, t), { siteId: site.id, field: 'prompt' });
   }
 }
+function readInputTranslate(draft: InputTranslateDraft, t: Translate, validate: boolean): InputTranslateSettings {
+  const raw = draft.intervalMs.trim();
+  const value = Number(raw);
+  const valid = /^\d+$/.test(raw) && value >= INPUT_TRANSLATE_INTERVAL.min && value <= INPUT_TRANSLATE_INTERVAL.max;
+  if (validate && !valid)
+    throw new DraftError(t('errInputTranslateInterval', [INPUT_TRANSLATE_INTERVAL.min, INPUT_TRANSLATE_INTERVAL.max]), {
+      field: 'inputTranslateInterval',
+    });
+  return { enabled: draft.enabled, lang: draft.lang, intervalMs: valid ? value : Number.NaN };
+}
+
 export function readOptions(draft: OptionsDraft, t: Translate, validate = true): Partial<Settings> {
   const providers = draft.providers.map((provider) => readProvider(provider, t, validate));
   const siteRules: SiteRule[] = [];
@@ -363,6 +381,7 @@ export function readOptions(draft: OptionsDraft, t: Translate, validate = true):
     targetLang: draft.targetLang,
     mode: draft.mode,
     siteRules,
+    inputTranslate: readInputTranslate(draft.inputTranslate, t, validate),
     builtinSiteProfiles: draft.builtinSiteProfiles,
     siteContentRules: normalizeSiteContentRules(contentRules),
   };

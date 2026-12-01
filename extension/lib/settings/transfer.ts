@@ -2,6 +2,7 @@ import { normalizeSiteContentRules } from '../sites/validation';
 import type { Settings, SiteRule, TranslationMode } from '../types';
 import {
   normalizeCustomHeaders,
+  normalizeInputTranslate,
   normalizeSiteHost,
   normalizeTargetLang,
   normalizeUiLocale,
@@ -95,5 +96,6 @@ export function prepareSettingsImport(raw: unknown): Partial<Settings> {
   if (data.builtinSiteProfiles !== undefined) patch.builtinSiteProfiles = siteProfilesSchema.nullable().parse(data.builtinSiteProfiles);
   if (data.siteContentRules !== undefined) patch.siteContentRules = normalizeSiteContentRules(data.siteContentRules);
   if (data.siteRules !== undefined) patch.siteRules = normalizeImportedSiteRules(data.siteRules);
+  if (data.inputTranslate !== undefined) patch.inputTranslate = normalizeInputTranslate(data.inputTranslate);
   return patch as Partial<Settings>;
 }

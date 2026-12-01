@@ -449,5 +449,16 @@
   "gistErrorPENDING": {"message":"上传结果仍待确认，请核对待确认记录或继续查找，不会自动重复上传。"},
   "gistErrorVERIFY": {"message":"上传的备份未能通过验证，暂不能视为备份成功。"},
   "gistErrorNO_CONNECTION": {"message":"请先连接 GitHub。"},
-  "gistErrorUNKNOWN": {"message":"数据操作失败，请检查备份格式、浏览器权限和可用存储后重试。"}
+  "gistErrorUNKNOWN": {"message":"数据操作失败，请检查备份格式、浏览器权限和可用存储后重试。"},
+  "inputTranslateEnabled": {"message": "连按三次空格翻译输入框"},
+  "inputTranslateEnabledHint": {"message": "在任意文本输入框中快速连按三次空格，即可翻译框内全部内容。支持 https 网站以及 localhost 和 127.0.0.1，开启时会请求访问所有 https 网站的权限。"},
+  "inputTranslateLang": {"message": "输入框翻译语言"},
+  "inputTranslateInterval": {"message": "空格间隔（毫秒）"},
+  "inputTranslateIntervalHint": {"message": "两次按键之间允许的最长间隔，范围 $1 到 $2 毫秒。"},
+  "errInputTranslateInterval": {"message": "请输入 $1 到 $2 之间的整数毫秒数。"},
+  "inputTranslatePermissionDenied": {"message": "未获得 https 网站的访问权限，因此没有开启输入框翻译。"},
+  "inputTranslateWorking": {"message": "正在翻译…"},
+  "inputTranslateWriteFailed": {"message": "该输入框不接受写入译文。"},
+  "inputTranslateEmpty": {"message": "翻译结果为空。"},
+  "inputTranslateChanged": {"message": "翻译期间输入框内容有变化，未替换译文。"}
 }

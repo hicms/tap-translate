@@ -77,6 +77,14 @@ export interface SiteContentRule {
   prompt?: string;
 }
 
+/** Triple-space translation inside editable fields; independent of page translation. */
+export interface InputTranslateSettings {
+  enabled: boolean;
+  lang: TargetLang;
+  /** Longest gap between two Space presses that still counts as one sequence. */
+  intervalMs: number;
+}
+
 /** Full settings — trusted contexts only (background / options / popup). */
 export interface Settings {
   /** Schema version; older storage is migrated before use. */
@@ -105,6 +113,7 @@ export interface Settings {
   siteContentRules: SiteContentRule[];
   /** null follows bundled defaults; a restored snapshot supplies all built-in rules. */
   builtinSiteProfiles: SiteProfile[] | null;
+  inputTranslate: InputTranslateSettings;
   /**
    * Monotonic revision bumped on every save that affects translation or
    * provider identity. Content sessions compare this instead of deep equality.

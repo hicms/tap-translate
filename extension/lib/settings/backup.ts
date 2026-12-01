@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { exportCacheSnapshot, parseCacheSnapshot, replaceCacheSnapshot } from '../cache';
 import { siteProfiles } from '../sites';
 import { siteProfilesSchema } from '../sites/snapshot';
-import { createDefaultSettings, SETTINGS_SCHEMA_VERSION, validateSettings } from './schema';
+import { createDefaultSettings, DEFAULT_INPUT_TRANSLATE, SETTINGS_SCHEMA_VERSION, validateSettings } from './schema';
 import { getSettings, saveSettings } from './storage';
 import { prepareSettingsImport } from './transfer';
 import { onboardingSchema, readOnboardingSnapshot, replaceOnboardingSnapshot } from './onboarding';
@@ -57,7 +57,11 @@ function assertSnapshot(value: unknown, normalized: unknown, path = 'settings'):
 /** Full snapshots must never silently turn missing settings or credentials into defaults. */
 export function parseFullBackup(raw: unknown): FullBackup {
   if (new TextEncoder().encode(JSON.stringify(raw)).length > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 20 MiB');
-  const envelope = envelopeSchema.parse(raw);
+  const parsed = envelopeSchema.parse(raw);
+  // Backups written before input translation existed must stay restorable.
+  const envelope = Object.hasOwn(parsed.settings, 'inputTranslate')
+    ? parsed
+    : { ...parsed, settings: { ...parsed.settings, inputTranslate: { ...DEFAULT_INPUT_TRANSLATE } } };
   for (const field of Object.keys(createDefaultSettings())) {
     if (!Object.hasOwn(envelope.settings, field)) throw new Error(`Incomplete backup: settings.${field}`);
   }

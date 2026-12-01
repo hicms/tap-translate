@@ -2,7 +2,8 @@ import { configForFrame, frameConfigRequestSchema } from '../lib/settings/frame-
 import {
   getSettings, saveSettings, effectiveForHost, hostOf, upsertSiteRule,
 } from '../lib/settings/storage';
-import { createDefaultSettings, normalizeTargetLang } from '../lib/settings/schema';
+import { createDefaultSettings, normalizeInputTranslate, normalizeTargetLang } from '../lib/settings/schema';
+import { injectIntoOpenTabs, syncInputTranslateScript } from '../lib/input-translate/register';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
 import {
   clearPendingSiteAuto, readPendingSiteAutos,
@@ -99,8 +100,20 @@ export default defineBackground(() => {
     })();
   });
 
+  // Registered scripts persist across restarts; this repairs drift after updates or restores.
+  void getSettings()
+    .then((settings) => syncInputTranslateScript(settings.inputTranslate.enabled))
+    .catch((error) => console.warn('[TapTranslate] input translation script sync failed:', error));
+
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local') invalidateChangedCache(changes);
+    if (area === 'sync' && changes.inputTranslate) {
+      const enabled = normalizeInputTranslate(changes.inputTranslate.newValue).enabled;
+      const wasEnabled = normalizeInputTranslate(changes.inputTranslate.oldValue).enabled;
+      void syncInputTranslateScript(enabled)
+        .then(() => (enabled && !wasEnabled ? injectIntoOpenTabs() : undefined))
+        .catch((error) => console.warn('[TapTranslate] input translation script sync failed:', error));
+    }
     if (area === 'sync' && changes.uiLocale) {
       void (async () => {
         const settings = await getSettings();

@@ -4,7 +4,7 @@ import { normalizeSiteContentRules } from '../sites/validation';
 import { siteProfilesSchema } from '../sites/snapshot';
 import { z } from 'zod';
 import type {
-  Settings, SiteRule, TargetLang, TranslationMode, UiLocale, ProviderConfig,
+  InputTranslateSettings, Settings, SiteRule, TargetLang, TranslationMode, UiLocale, ProviderConfig,
 } from '../types';
 import { PROMPT_VERSION } from '../provider/version';
 import { defaultModelParameters, modelParametersSchema } from './model-parameters';
@@ -38,6 +38,12 @@ export function migrateProviderScheduling(raw: unknown, schedule: { maxConcurren
       model && typeof model === 'object' && !Array.isArray(model) ? { ...schedule, ...model } : model),
   };
 }
+export const INPUT_TRANSLATE_INTERVAL = { min: 100, max: 2000, default: 500 } as const;
+export const DEFAULT_INPUT_TRANSLATE: InputTranslateSettings = {
+  enabled: false,
+  lang: 'en',
+  intervalMs: INPUT_TRANSLATE_INTERVAL.default,
+};
 export const DEFAULT_API_BASE = 'https://api.deepseek.com';
 export const DEFAULT_MODEL = 'deepseek-v4-flash';
 export const DEFAULT_PROXY_API_BASE = 'http://127.0.0.1:8080/v1';
@@ -118,6 +124,19 @@ export function normalizeCustomHeaders(raw: unknown): Record<string, string> {
     out[name] = String(value);
   }
   return out;
+}
+
+/** Lenient on purpose: storage, imports and content scripts all read this field. */
+export function normalizeInputTranslate(raw: unknown): InputTranslateSettings {
+  const value = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+  const interval = value.intervalMs;
+  return {
+    enabled: value.enabled === true,
+    lang: normalizeTargetLang(value.lang ?? DEFAULT_INPUT_TRANSLATE.lang),
+    intervalMs: typeof interval === 'number' && Number.isInteger(interval)
+      && interval >= INPUT_TRANSLATE_INTERVAL.min && interval <= INPUT_TRANSLATE_INTERVAL.max
+      ? interval : INPUT_TRANSLATE_INTERVAL.default,
+  };
 }
 
 function normalizeSiteRules(raw: unknown): SiteRule[] {
@@ -271,6 +290,7 @@ export const settingsSchema = z.object({
   builtinSiteProfiles: siteProfilesSchema.nullable().default(null),
   siteContentRules: z.unknown().transform((v) => normalizeSiteContentRules(v)).default([]),
   siteRules: z.unknown().transform(normalizeSiteRules).default([]),
+  inputTranslate: z.unknown().transform(normalizeInputTranslate).default({}),
   revision: z.coerce.number().int().min(0).catch(0).default(0),
 });
 
@@ -297,6 +317,7 @@ export function createDefaultSettings(): Settings {
     siteRules: [],
     siteContentRules: [],
     builtinSiteProfiles: null,
+    inputTranslate: { ...DEFAULT_INPUT_TRANSLATE },
     revision: 0,
   };
 }

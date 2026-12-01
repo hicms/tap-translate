@@ -449,5 +449,16 @@
   "gistErrorPENDING": {"message":"The upload result is still unknown. Check the pending upload or continue searching; it will not be retried automatically."},
   "gistErrorVERIFY": {"message":"The uploaded backup could not be verified. Do not treat it as a successful backup yet."},
   "gistErrorNO_CONNECTION": {"message":"Connect to GitHub first."},
-  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."}
+  "gistErrorUNKNOWN": {"message":"The data operation failed. Check the backup format, browser permissions and available storage before retrying."},
+  "inputTranslateEnabled": {"message": "Переводить поля ввода тройным пробелом"},
+  "inputTranslateEnabledHint": {"message": "Быстро нажмите пробел три раза в любом текстовом поле, чтобы перевести весь его текст. Работает на сайтах https, а также на localhost и 127.0.0.1; при включении запрашивается доступ ко всем сайтам https."},
+  "inputTranslateLang": {"message": "Язык перевода полей ввода"},
+  "inputTranslateInterval": {"message": "Интервал между пробелами (мс)"},
+  "inputTranslateIntervalHint": {"message": "Максимальная пауза между нажатиями, от $1 до $2 мс."},
+  "errInputTranslateInterval": {"message": "Введите целое число миллисекунд от $1 до $2."},
+  "inputTranslatePermissionDenied": {"message": "Доступ к сайтам https не предоставлен, поэтому перевод полей ввода не включён."},
+  "inputTranslateWorking": {"message": "Перевод…"},
+  "inputTranslateWriteFailed": {"message": "Это поле не приняло перевод."},
+  "inputTranslateEmpty": {"message": "Перевод оказался пустым."},
+  "inputTranslateChanged": {"message": "Текст изменился во время перевода, поэтому перевод не применён."}
 }

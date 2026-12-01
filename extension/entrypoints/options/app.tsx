@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@astryxdesign/core/Button';
-import { Brand, Select, FormDisabled, focusField } from '../../ui/fields';
+import { Brand, Check, Input, Select, FormDisabled, focusField } from '../../ui/fields';
 import { LocaleProvider, languageKey, useLocale } from '../../ui/locale';
 import {
   SUPPORTED_TARGET_LANGS,
   SUPPORTED_UI_LOCALES,
+  INPUT_TRANSLATE_INTERVAL,
   activeProviderFields,
   assertSecureApiBase,
   validationCodeOf,
 } from '../../lib/settings/schema';
+import { INPUT_TRANSLATE_PERMISSION_ORIGIN } from '../../lib/input-translate/register';
 import { getSettings, saveSettings } from '../../lib/settings/storage';
 import { ensureApiHostPermission, testConnection } from '../../lib/provider/connection';
 import { formatUiNumber } from '../../lib/i18n';
-import type { Settings, SiteRule } from '../../lib/types';
+import type { Settings } from '../../lib/types';
 import {
   DraftError,
   optionsDraft,
@@ -214,10 +216,12 @@ function OptionsContent({
         ? failure.message
         : String(failure);
   }
-  async function ensureSitePermissions(rules: SiteRule[]) {
+  async function ensureHostPermissions(patch: Partial<Settings>) {
+    const inputTranslateEnabling = patch.inputTranslate?.enabled === true && !baseline.current.inputTranslate.enabled;
     const origins = [
+      ...(inputTranslateEnabling ? [INPUT_TRANSLATE_PERMISSION_ORIGIN] : []),
       ...new Set(
-        rules
+        (patch.siteRules ?? [])
           .filter(
             (rule) =>
               rule.auto &&
@@ -231,10 +235,10 @@ function OptionsContent({
       ),
     ];
     if (origins.length && !(await chrome.permissions.request({ origins }).catch(() => false)))
-      throw new Error(t('sitePermissionDenied'));
+      throw new Error(t(inputTranslateEnabling ? 'inputTranslatePermissionDenied' : 'sitePermissionDenied'));
   }
   async function persist(patch: Partial<Settings>, permissionRequested = false) {
-    if (patch.siteRules && !permissionRequested) await ensureSitePermissions(patch.siteRules);
+    if ((patch.siteRules || patch.inputTranslate) && !permissionRequested) await ensureHostPermissions(patch);
     const saved = await saveSettings(patch);
     if (patch.apiBase && saved.apiBase !== baseline.current.apiBase)
       await ensureApiHostPermission(saved.apiBase);
@@ -420,6 +424,30 @@ function OptionsContent({
                     { value: 'replace', label: t('modeReplace') },
                   ]}
                 />
+                <Check
+                  id="inputTranslateEnabled"
+                  label={t('inputTranslateEnabled')}
+                  hint={t('inputTranslateEnabledHint')}
+                  checked={draft.inputTranslate.enabled}
+                  onChange={(enabled) => edit({ inputTranslate: { ...draft.inputTranslate, enabled } })}
+                />
+                <Select
+                  id="inputTranslateLang"
+                  label={t('inputTranslateLang')}
+                  value={draft.inputTranslate.lang}
+                  onChange={(lang) =>
+                    edit({ inputTranslate: { ...draft.inputTranslate, lang: lang as Settings['targetLang'] } })
+                  }
+                  options={SUPPORTED_TARGET_LANGS.map((code) => ({ value: code, label: t(languageKey(code)) }))}
+                />
+                <Input
+                  id="inputTranslateInterval"
+                  label={t('inputTranslateInterval')}
+                  hint={t('inputTranslateIntervalHint', [INPUT_TRANSLATE_INTERVAL.min, INPUT_TRANSLATE_INTERVAL.max])}
+                  type="number"
+                  value={draft.inputTranslate.intervalMs}
+                  onChange={(intervalMs) => edit({ inputTranslate: { ...draft.inputTranslate, intervalMs } })}
+                />
               </section>
               <section
                 id="section-sites"
@@ -459,7 +487,7 @@ function OptionsContent({
                         replace(await restoreFullBackup(value.backup, options));
                         report(t('backupRestored'));
                       } else {
-                        if (value.settings.siteRules) await ensureSitePermissions(value.settings.siteRules);
+                        await ensureHostPermissions(value.settings);
                         await withDataTransferLock(() => persist(value.settings, true));
                         report(t('imported'));
                       }
