@@ -8,6 +8,7 @@ import {
   walkOpenShadowRoots,
 } from '../lib/roots';
 import { collectUnits } from '../lib/collector';
+import { render, restoreDom } from '../lib/renderer';
 
 describe('shadow / frame root helpers', () => {
   const realRect = Element.prototype.getBoundingClientRect;
@@ -49,6 +50,19 @@ describe('shadow / frame root helpers', () => {
     expect(collectUnits(document.body).some((u) => u.text.includes('Shadow-only'))).toBe(false);
     const units = collectUnits(sr);
     expect(units.some((u) => u.text.includes('Shadow-only'))).toBe(true);
+  });
+
+  it.each(['bilingual', 'replace'] as const)('restoreDom restores units rendered inside open shadow roots (%s)', (mode) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<p>Shadow paragraph text here</p>';
+    const [unit] = collectUnits(sr);
+    render(unit, '译:Shadow', mode);
+    expect(sr.textContent).toContain('译:');
+    restoreDom();
+    expect(sr.textContent).toBe('Shadow paragraph text here');
+    expect(sr.querySelector('[data-tap-translate-done]')).toBeNull();
   });
 
   it('RootRegistry watches body and discovered shadow roots', () => {

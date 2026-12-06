@@ -8,6 +8,7 @@ import { isCompactControlHost } from '../dom-role';
 import { collectSlotTextNodes, collectVisibleTextNodes } from '../collector';
 import { closeErrorTip, closeErrorTipWithin, errorAnchor, paintErrorBadge } from './error-badge';
 import { clearLoadingDom } from './loading';
+import { walkOpenShadowRoots } from '../roots';
 import { buildSafeRichSkeleton } from './rich';
 import { replaceTextNodes, restoreReplacedText } from './replacement';
 import { hasTranslationText, normalizeComparableText } from '../translation-result';
@@ -918,20 +919,23 @@ export function restoreDom(): void {
   restoreReadonlyDom();
   clearLoadingDom();
   repairStructure();
-  document.querySelectorAll<HTMLElement>(`[${DONE}]`).forEach((el) => {
-    restoreUnit(el);
-  });
-  // Second pass: replace-text chrome may not carry DONE on the host.
-  document.querySelectorAll<HTMLElement>(`.${CLS_REPLACE}`).forEach((el) => {
-    restoreUnit(el);
-  });
-  // Error badges carry no DONE marker on their host — sweep them directly.
-  document.querySelectorAll(`.${CLS_ERR}`).forEach((n) => n.remove());
-  document.querySelectorAll(`[${ERR_HOST}]`).forEach((el) => el.removeAttribute(ERR_HOST));
+  // Units collected inside open shadow roots are invisible to document queries.
+  for (const root of [document, ...walkOpenShadowRoots(document)]) {
+    root.querySelectorAll<HTMLElement>(`[${DONE}]`).forEach((el) => {
+      restoreUnit(el);
+    });
+    // Second pass: replace-text chrome may not carry DONE on the host.
+    root.querySelectorAll<HTMLElement>(`.${CLS_REPLACE}`).forEach((el) => {
+      restoreUnit(el);
+    });
+    // Error badges carry no DONE marker on their host — sweep them directly.
+    root.querySelectorAll(`.${CLS_ERR}`).forEach((n) => n.remove());
+    root.querySelectorAll(`[${ERR_HOST}]`).forEach((el) => el.removeAttribute(ERR_HOST));
+    // Orphan list-outside marks (host already clean) — clear without a full restore.
+    root.querySelectorAll<HTMLElement>(`[${LIST_OUTSIDE}]`).forEach((el) => {
+      if (!el.hasAttribute(DONE)) el.removeAttribute(LIST_OUTSIDE);
+    });
+  }
   closeErrorTip();
-  // Orphan list-outside marks (host already clean) — clear without a full restore.
-  document.querySelectorAll<HTMLElement>(`[${LIST_OUTSIDE}]`).forEach((el) => {
-    if (!el.hasAttribute(DONE)) el.removeAttribute(LIST_OUTSIDE);
-  });
 }
 
