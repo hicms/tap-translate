@@ -624,6 +624,7 @@
   "defaultModel": {"message": "Default"},
   "activeService": {"message": "Translation default: $1 · $2"},
   "useModel": {"message": "Use for translation"},
+  "useModelCurrent": {"message": "This is the current default model. To change it, tick this option on another model."},
   "newProvider": {"message": "New provider"},
   "newModel": {"message": "New model"},
   "addModel": {"message": "+ Add model"},

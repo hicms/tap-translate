@@ -28,7 +28,7 @@ export function ServiceWorkspace({
   draft: OptionsDraft;
   selection: ServiceSelection;
   onChange: (providers: ProviderDraft[], activeProviderId: string) => void;
-  onSelect: (selection: ServiceSelection, activate?: boolean) => void;
+  onSelect: (selection: ServiceSelection) => void;
   tab: string;
   setTab: (tab: string) => void;
   editing: boolean;
@@ -54,6 +54,14 @@ export function ServiceWorkspace({
       models: provider.models.map((item) => (item.id === next.id ? next : item)),
     });
   const focus = (id: string) => requestAnimationFrame(() => focusField(id));
+  const isDefault = (item: ProviderDraft, entry: ModelDraft) =>
+    item.id === draft.activeProviderId && entry.id === item.activeModelId;
+  /** The only way to change the default model; selecting or adding never does. */
+  const makeDefault = () =>
+    onChange(
+      draft.providers.map((item) => (item.id === provider.id ? { ...provider, activeModelId: model.id } : item)),
+      provider.id,
+    );
   function addProvider(id: ProviderPresetId) {
     const preset = getProviderPreset(id);
     const modelId = crypto.randomUUID();
@@ -75,11 +83,11 @@ export function ServiceWorkspace({
         },
       ],
     });
-    onChange([...draft.providers, next], next.id);
-    onSelect({ providerId: next.id, modelId }, false);
+    onChange([...draft.providers, next], draft.activeProviderId);
+    onSelect({ providerId: next.id, modelId });
     setAdding(false);
     setEditing(true);
-    setTab(id === 'custom' ? 'advanced' : 'basic');
+    setTab('basic');
     focus(id === 'custom' ? 'apiBase' : 'apiKey');
   }
   function addModel() {
@@ -89,19 +97,8 @@ export function ServiceWorkspace({
       parameters: defaultModelParameters(),
       ...DEFAULT_MODEL_SCHEDULING,
     });
-    onChange(
-      draft.providers.map((item) =>
-        item.id === provider.id
-          ? {
-              ...provider,
-              models: [...provider.models, next],
-              activeModelId: next.id,
-            }
-          : item,
-      ),
-      provider.id,
-    );
-    onSelect({ providerId: provider.id, modelId: next.id }, false);
+    update({ ...provider, models: [...provider.models, next] });
+    onSelect({ providerId: provider.id, modelId: next.id });
     setTab('basic');
     focus('model');
   }
@@ -110,13 +107,13 @@ export function ServiceWorkspace({
     const activeId = draft.activeProviderId === provider.id ? next[0]!.id : draft.activeProviderId;
     const active = next.find((item) => item.id === activeId)!;
     onChange(next, activeId);
-    onSelect({ providerId: active.id, modelId: active.activeModelId }, false);
+    onSelect({ providerId: active.id, modelId: active.activeModelId });
   }
   function removeModel() {
     const models = provider.models.filter((item) => item.id !== model.id);
     const activeModelId = provider.activeModelId === model.id ? models[0]!.id : provider.activeModelId;
     update({ ...provider, models, activeModelId });
-    onSelect({ providerId: provider.id, modelId: activeModelId }, false);
+    onSelect({ providerId: provider.id, modelId: activeModelId });
   }
   return (
     <>
@@ -156,12 +153,13 @@ export function ServiceWorkspace({
                   >
                     <img src={findProviderPreset(item.apiBase).iconPath} alt="" />
                     <span className="service-item-copy">
-                      <strong>{entry.name || t('newModel')}</strong>
-                      <small>
-                        {item.id === draft.activeProviderId && entry.id === item.activeModelId
-                          ? t('currentModel')
-                          : item.name}
-                      </small>
+                      <span className="service-item-title">
+                        <strong>{entry.name || t('newModel')}</strong>
+                        {isDefault(item, entry) ? (
+                          <span className="service-default-badge">{t('defaultModel')}</span>
+                        ) : null}
+                      </span>
+                      <small>{item.name}</small>
                     </span>
                   </Button>
                 ))}
@@ -228,33 +226,6 @@ export function ServiceWorkspace({
               hidden={tab !== 'basic'}
               aria-label={t('workspaceBasicSettings')}
             >
-              <Input
-                id="apiKey"
-                label={t('apiKey')}
-                type="password"
-                autoComplete="off"
-                placeholder="sk-..."
-                value={provider.apiKey}
-                onChange={(value) => update({ ...provider, apiKey: value })}
-              />
-              <p id="apiKeyHint" className="hint" hidden={provider.connectionMode !== 'proxy'}>
-                {t('apiKeyProxyHint')}
-              </p>
-              <Input
-                id="model"
-                label={t('model')}
-                required
-                maxLength={200}
-                value={model.name}
-                onChange={(value) => changeModel({ ...model, name: value })}
-              />
-            </section>
-            <section
-              id="modelAdvanced"
-              data-editor-panel="advanced"
-              hidden={tab !== 'advanced'}
-              aria-label={t('modelAdvanced')}
-            >
               <div className="field-grid">
                 <Input
                   id="providerName"
@@ -288,6 +259,42 @@ export function ServiceWorkspace({
                 value={provider.apiBase}
                 onChange={(value) => update({ ...provider, apiBase: value })}
               />
+              <Input
+                id="apiKey"
+                label={t('apiKey')}
+                type="password"
+                autoComplete="off"
+                placeholder="sk-..."
+                value={provider.apiKey}
+                onChange={(value) => update({ ...provider, apiKey: value })}
+              />
+              <p id="apiKeyHint" className="hint" hidden={provider.connectionMode !== 'proxy'}>
+                {t('apiKeyProxyHint')}
+              </p>
+              <Input
+                id="model"
+                label={t('model')}
+                required
+                maxLength={200}
+                value={model.name}
+                onChange={(value) => changeModel({ ...model, name: value })}
+              />
+              <Check
+                id="useModel"
+                label={t('useModel')}
+                checked={isDefault(provider, model)}
+                onChange={(checked) => {
+                  if (checked) makeDefault();
+                }}
+                hint={isDefault(provider, model) ? t('useModelCurrent') : undefined}
+              />
+            </section>
+            <section
+              id="modelAdvanced"
+              data-editor-panel="advanced"
+              hidden={tab !== 'advanced'}
+              aria-label={t('modelAdvanced')}
+            >
               <Check
                 id="rememberApiKey"
                 label={t('rememberApiKey')}

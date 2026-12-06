@@ -25,7 +25,7 @@ test('simple settings navigate by tabs, history and keyboard; errors reveal hidd
   await page.goto(`chrome-extension://${extensionId}/options.html#section-reading`);
   await expect(page.locator('#uiLocale')).toBeVisible();
   await optionsLocale(page, 'zh-CN');
-  await expect(page.locator('#apiBase input')).toBeHidden();
+  await expect(page.locator('#apiBase input')).toBeVisible();
   await expect(page.locator('#serviceEditorTitle')).toBeVisible();
   await expect(page.locator('#useModelBtn')).toHaveCount(0);
   await screenshot(page, 'minimal-options-desktop.png');

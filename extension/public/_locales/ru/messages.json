@@ -250,6 +250,7 @@
   "defaultModel": {"message": "По умолчанию"},
   "activeService": {"message": "Модель перевода: $1 · $2"},
   "useModel": {"message": "Использовать для перевода"},
+  "useModelCurrent": {"message": "Это текущая модель по умолчанию. Чтобы изменить, отметьте этот пункт у другой модели."},
   "newProvider": {"message": "Новый провайдер"},
   "newModel": {"message": "Новая модель"},
   "addModel": {"message": "+ Добавить модель"},

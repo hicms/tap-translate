@@ -140,17 +140,9 @@ function OptionsContent({
     setError(null);
     setDraft((value) => ({ ...value, ...patch }));
   }
-  function selectService(next: ServiceSelection, activate = true) {
+  function selectService(next: ServiceSelection) {
     setSelection(next);
     setTestStatus({ text: '', error: false });
-    if (activate)
-      setDraft((value) => ({
-        ...value,
-        activeProviderId: next.providerId,
-        providers: value.providers.map((provider) =>
-          provider.id === next.providerId ? { ...provider, activeModelId: next.modelId } : provider,
-        ),
-      }));
   }
   function replace(saved: Settings) {
     setSettingsVersion(version => version + 1);
@@ -217,7 +209,7 @@ function OptionsContent({
               location.modelId ??
               draft.providers.find((provider) => provider.id === location.providerId)!.activeModelId,
           });
-          setServiceTab(['model', 'apiKey'].includes(location.field) ? 'basic' : 'advanced');
+          setServiceTab(['model', 'apiKey', 'providerName', 'connectionMode', 'apiBase'].includes(location.field) ? 'basic' : 'advanced');
         }
       });
       const element = document.getElementById(

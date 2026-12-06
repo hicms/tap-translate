@@ -85,6 +85,8 @@ await expectDisabledOption(page.locator('#thinking'), 'disabled');
     await page.locator('#saveBtn').click();
     await expect(page.locator('#saveStatus')).toContainText('已保存');
     await page.reload();
+    await expect(page.locator('#model input')).toHaveValue('MiniMax-M3.1-Flash-Preview');
+    await chooseModel(page, 1);
     await expect(page.locator('#model input')).toHaveValue('another-model');
     await chooseModel(page, 0);
     await advancedSettings(page);

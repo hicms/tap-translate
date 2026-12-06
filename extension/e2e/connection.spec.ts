@@ -180,6 +180,11 @@ test.describe('provider and model workbench', () => {
     await expect(options.locator('#maxConcurrent input')).toHaveValue('5');
     await expect(options.locator('#batchSize input')).toHaveValue('12');
     await expect(options.locator('#apiKey input')).toHaveValue('provider-one-secret');
+    await expect(options.locator('[data-service-model] .service-default-badge')).toHaveCount(1);
+    await expect(options.locator('[data-service-model][aria-pressed="true"] .service-default-badge')).toHaveCount(0);
+    await showServiceField(options, '#useModel');
+    await options.locator('#useModel input').check();
+    await expect(options.locator('[data-service-model][aria-pressed="true"] .service-default-badge')).toBeVisible();
     expect(await options.evaluate(() => Array.from(document.querySelectorAll<HTMLInputElement>('#optionsForm input:invalid')).map((input) => ({ id: input.id, message: input.validationMessage })))).toEqual([]);
     await options.locator('#saveBtn').click();
     expect(errors).toEqual([]);

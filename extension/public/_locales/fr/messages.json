@@ -250,6 +250,7 @@
   "defaultModel": {"message": "Par défaut"},
   "activeService": {"message": "Traduction actuelle : $1 · $2"},
   "useModel": {"message": "Utiliser pour traduire"},
+  "useModelCurrent": {"message": "C'est le modèle par défaut actuel. Pour le changer, cochez cette option sur un autre modèle."},
   "newProvider": {"message": "Nouveau fournisseur"},
   "newModel": {"message": "Nouveau modèle"},
   "addModel": {"message": "+ Ajouter un modèle"},

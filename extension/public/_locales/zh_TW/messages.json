@@ -250,6 +250,7 @@
   "defaultModel": {"message": "預設"},
   "activeService": {"message": "目前翻譯：$1 · $2"},
   "useModel": {"message": "設為翻譯預設模型"},
+  "useModelCurrent": {"message": "這是目前的預設模型。若要更換,請在另一個模型中勾選此項。"},
   "newProvider": {"message": "新供應商"},
   "newModel": {"message": "新模型"},
   "addModel": {"message": "＋ 新增模型"},
