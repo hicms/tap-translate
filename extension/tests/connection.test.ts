@@ -85,6 +85,47 @@ describe('testConnection', () => {
     expect(result.code).toBe('OK');
   });
 
+  it.each([
+    ['reasoning_content', { reasoning_content: 'thinking...' }, undefined],
+    ['reasoning_tokens', {}, { completion_tokens_details: { reasoning_tokens: 64 } }],
+  ])('treats a thinking model that exhausts the probe budget (%s) as connected', async (_name, messageExtra, usage) => {
+    vi.stubGlobal('chrome', { permissions: { contains: vi.fn(async () => true) } });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '', ...messageExtra }, finish_reason: 'length' }], usage })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await testConnection({
+      connectionMode: 'direct', apiBase: 'https://example.com/v1', apiKey: 'test-key',
+      model: 'thinker', customHeaders: {}, targetLang: 'zh-CN',
+    });
+    expect(result.code).toBe('OK');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]!.body)).max_tokens).toBe(64);
+  });
+
+  it('still rejects a truncated empty reply with no sign of reasoning', async () => {
+    vi.stubGlobal('chrome', { permissions: { contains: vi.fn(async () => true) } });
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'length' }] })),
+    ));
+    const result = await testConnection({
+      connectionMode: 'direct', apiBase: 'https://example.com/v1', apiKey: 'test-key',
+      model: 'x', customHeaders: {}, targetLang: 'zh-CN',
+    });
+    expect(result.code).toBe('RESPONSE_MALFORMED');
+  });
+
+  it('still rejects truncated non-empty content', async () => {
+    vi.stubGlobal('chrome', { permissions: { contains: vi.fn(async () => true) } });
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"0":', reasoning_content: 'x' }, finish_reason: 'length' }] })),
+    ));
+    const result = await testConnection({
+      connectionMode: 'direct', apiBase: 'https://example.com/v1', apiKey: 'test-key',
+      model: 'x', customHeaders: {}, targetLang: 'zh-CN',
+    });
+    expect(result.code).toBe('RESPONSE_MALFORMED');
+  });
+
   it('disables thinking for DeepSeek models on the connection probe', async () => {
     vi.stubGlobal('chrome', {
       permissions: { contains: vi.fn(async () => true) },

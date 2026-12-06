@@ -170,7 +170,8 @@ export async function testConnection(
 
   try {
     const data = (await response.json()) as {
-      choices?: { message?: { content?: string }; finish_reason?: unknown }[];
+      choices?: { message?: { content?: string; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: unknown }[];
+      usage?: { completion_tokens_details?: { reasoning_tokens?: unknown } };
       error?: { message?: string; code?: string };
     };
     if (data.error?.message) {
@@ -182,8 +183,17 @@ export async function testConnection(
         return result('AUTH_INVALID', { latencyMs, detail: data.error.message.slice(0, 160) });
       }
     }
-    const content = data?.choices?.[0]?.message?.content;
+    const message = data?.choices?.[0]?.message;
+    const content = message?.content;
     const finish = data?.choices?.[0]?.finish_reason;
+    // The probe budget is tiny on purpose. A thinking model can spend all of it on
+    // reasoning, which still proves the endpoint, key, path and model all work;
+    // translation requests size their own budget and grow it when thinking truncates.
+    const reasoned = [message?.reasoning_content, message?.reasoning].some(v => typeof v === 'string' && v.trim())
+      || Number(data.usage?.completion_tokens_details?.reasoning_tokens) > 0;
+    if (finish === 'length' && reasoned && (typeof content !== 'string' || !content.trim())) {
+      return result('OK', { latencyMs });
+    }
     if ((plainText && finish !== 'stop') || (finish != null && finish !== 'stop')) {
       return result('RESPONSE_MALFORMED', { latencyMs });
     }
