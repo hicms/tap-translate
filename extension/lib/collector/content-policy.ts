@@ -79,11 +79,24 @@ export function isContentCandidate(el: Element): boolean {
     || (rules.mode === 'selectors' && (!hasContentMatch(el, rules) || !!el.closest(rules.content!))));
 }
 
+function preservedInTree(el: Element, selector: string): boolean {
+  // closest() stops at a shadow root, so an ignored host such as <relative-time>
+  // would still send its visible shadow text. Walk each host until a match.
+  for (let node: Node | null = el; node; ) {
+    const root = node.getRootNode();
+    if (node instanceof Element && node.closest(selector)) return true;
+    if (!(root instanceof ShadowRoot)) return false;
+    node = root.host;
+  }
+  return false;
+}
+
 /** Generic collection owns a button's label only when the button is the host. */
 export function isPreservedElement(el: Element, host?: Element): boolean {
   if (skeletons.has(el.getRootNode())) return !!el.closest(COMMON_IGNORE);
   const rules = rulesFor(el);
-  return !!el.closest(host?.tagName === 'BUTTON' && rules.mode === 'generic' ? rules.ignoreInButton : rules.ignore);
+  const selector = host?.tagName === 'BUTTON' && rules.mode === 'generic' ? rules.ignoreInButton : rules.ignore;
+  return preservedInTree(el, selector);
 }
 
 /** Even a plain span token needs rich slots to retain its position in a sentence. */

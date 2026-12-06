@@ -32,6 +32,27 @@ describe('GitHub content selection', () => {
     expect(units.find(u => u.el.id === 'issue-link')?.kind).toBe('inner');
   });
 
+  it('leaves relative-time shadow text untranslated while keeping README prose', async () => {
+    const age = document.createElement('relative-time');
+    age.textContent = 'Sep 18, 2026';
+    document.querySelector('main')!.append(age);
+    const shadow = age.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<span>3 months ago</span>';
+    const kept = document.createElement('div');
+    document.body.append(kept);
+    kept.attachShadow({ mode: 'open' }).innerHTML = '<p>Shadow prose that stays translatable.</p>';
+
+    const collected = [
+      ...texts(),
+      ...collectUnits(shadow).map(u => u.text),
+      ...(await collectUnitsAsync(shadow)).units.map(u => u.text),
+      ...collectUnits(kept.shadowRoot!).map(u => u.text),
+    ];
+    expect(collected).toContain('Getting started');
+    expect(collected).toContain('Shadow prose that stays translatable.');
+    expect(collected.join(' ')).not.toMatch(/3 months ago|Sep 18, 2026/);
+  });
+
   it('has identical sync/async policy, including subtree indexing', async () => {
     const shape = (units: ReturnType<typeof collectUnits>) => units.map(u => [u.el.id, u.text, u.kind, u.rich?.slots]);
     expect(shape((await collectUnitsAsync(document.body, { budgetMs: 0 })).units)).toEqual(shape(collectUnits()));
