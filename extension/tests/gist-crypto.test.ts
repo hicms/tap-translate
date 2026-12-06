@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFullBackup, MAX_BACKUP_BYTES, parseFullBackup } from '../lib/settings/backup';
-import { checkPassword, MANIFEST_FILE, openBackup, parseManifest, sealBackup } from '../lib/backup/crypto';
+import { MANIFEST_FILE, openBackup, parseManifest, sealBackup } from '../lib/backup/crypto';
+import { checkPassword } from '../lib/backup/password';
 import { mockBackupBrowser } from './helpers/backup-browser';
 import { getSettings, saveSettings } from '../lib/settings/storage';
 import { stateFingerprint } from '../lib/backup/compare';

@@ -2,10 +2,12 @@ import { vi } from 'vitest';
 export function mockChromeStorage(initial?: {
   blockLanguageWrite?: boolean;
   sync?: Record<string, unknown>;
+  /** Share one cloud store between several simulated devices. */
+  syncStore?: Map<string, unknown>;
   local?: Record<string, unknown>;
   session?: Record<string, unknown>;
 }) {
-  const sync = new Map<string, unknown>(Object.entries(initial?.sync ?? {}));
+  const sync = initial?.syncStore ?? new Map<string, unknown>(Object.entries(initial?.sync ?? {}));
   const local = new Map<string, unknown>(Object.entries(initial?.local ?? {}));
   const session = new Map<string, unknown>(Object.entries(initial?.session ?? {}));
   let releaseLanguageWrite: (() => void) | undefined;

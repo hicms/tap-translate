@@ -1,0 +1,5 @@
+.sync-panel { display: flex; flex-direction: column; gap: 12px; }
+.sync-panel p, .sync-panel h3 { margin: 0; }
+.sync-form { display: flex; flex-direction: column; gap: 12px; max-width: 540px; }
+.sync-panel .actions-inline { flex-wrap: wrap; }
+.sync-error { color: var(--color-text-red); overflow-wrap: anywhere; }

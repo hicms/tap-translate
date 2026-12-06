@@ -11,11 +11,14 @@ import type { DownloadedBackup } from '../../lib/backup/gist';
 import { backupErrorText } from './backup-ui';
 import { ImportPreview } from './import-preview';
 import { GistPanel } from './gist-panel';
+import { SyncPanel } from './sync-panel';
+import type { Settings } from '../../lib/types';
 
 interface Preview { value: PreparedImport; fingerprint: string; source?: string; expired?: number; undo?: boolean }
 
-export function DataPanel({ onImport, report, dirty, settingsVersion }: {
+export function DataPanel({ onImport, onSynced, report, dirty, settingsVersion }: {
   onImport: (value: PreparedImport, options?: RestoreOptions) => Promise<void>;
+  onSynced: (settings: Settings) => void;
   dirty: boolean; settingsVersion: number; report: (text: string, error?: boolean) => void;
 }) {
   const { t } = useLocale();
@@ -84,6 +87,7 @@ export function DataPanel({ onImport, report, dirty, settingsVersion }: {
           }} /></div>
       </div>
     </div>
+    <SyncPanel dirty={dirty} disabled={blocked || preview !== null} onSynced={onSynced} report={report} />
     <GistPanel dirty={dirty} disabled={blocked || preview !== null} onBusy={setCloudBusy}
       onPreview={fromGist} dataVersion={dataVersion + settingsVersion} report={report} />
     {undo ? <div className="data-block" role="status">

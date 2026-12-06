@@ -9,6 +9,7 @@ import {
   providerAffectingChanged,
   SETTINGS_SCHEMA_VERSION,
 } from './schema';
+import { reconcileCloudSync } from '../sync/cloud-sync';
 
 // Secrets never belong in chrome.storage.sync (it replicates to the signed-in
 // account across devices). They live in chrome.storage.local instead.
@@ -197,7 +198,8 @@ export async function isApiKeyPersisted(): Promise<boolean> {
 
 export async function saveSettings(
   patch: Partial<Settings>,
-  opts?: { persistApiKey?: boolean },
+  /** fromSync marks a write that applies cloud data, which must not be uploaded again. */
+  opts?: { persistApiKey?: boolean; fromSync?: boolean },
 ): Promise<Settings> {
   const current = await getSettings();
   let providers = patch.providers ?? current.providers;
@@ -295,6 +297,9 @@ export async function saveSettings(
   const writes = await Promise.allSettled(ops);
   const failure = writes.find((result) => result.status === 'rejected');
   if (failure?.status === 'rejected') throw failure.reason;
+  const cloudRelevant = Boolean(patch.providers) || 'activeProviderId' in patch || connectionChanged
+    || 'siteContentRules' in patch || opts?.persistApiKey !== undefined;
+  if (cloudRelevant && !opts?.fromSync) await reconcileCloudSync();
   return next;
 }
 

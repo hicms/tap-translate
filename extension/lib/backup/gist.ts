@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { createFullBackup } from '../settings/backup';
 import { canonical } from './compare';
-import { checkPassword, MANIFEST_FILE, openBackup, sealBackup, type OpenedBackup } from './crypto';
+import { MANIFEST_FILE, openBackup, sealBackup, type OpenedBackup } from './crypto';
+import { checkPassword } from './password';
 import { BackupError } from './errors';
 import { GitHubGists, GitHubRequestError, type GistAccount, type GistPage, type RemoteGist } from './github';
 import { assertGistPermissions, requestGistPermissions } from './permissions';

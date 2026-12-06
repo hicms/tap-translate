@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { MAX_BACKUP_BYTES, parseFullBackup, type FullBackup } from '../settings/backup';
 import { canonical, sha256 } from './compare';
 import { BackupError } from './errors';
+import { checkPassword } from './password';
+import { decodeBase64, encodeBase64 as base64 } from '../base64';
 
 export const MANIFEST_FILE = 'tap-translate.manifest.json';
 export const PART_PREFIX = 'tap-translate.part-';
@@ -35,21 +37,13 @@ export interface OpenedBackup {
   expiredCacheCount: number;
 }
 
-function base64(bytes: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  return btoa(binary);
-}
 function unbase64(text: string): Uint8Array<ArrayBuffer> {
   if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) throw new BackupError('INVALID');
-  const bytes = Uint8Array.from(atob(text), char => char.charCodeAt(0));
+  const bytes = decodeBase64(text);
   if (base64(bytes) !== text) throw new BackupError('INVALID');
   return bytes;
 }
 
-export function checkPassword(password: string): void {
-  if ([...password].length < 8 || encoder.encode(password).length > 1024) throw new BackupError('PASSWORD_LENGTH');
-}
 async function keyFor(password: string, salt: string): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600_000, salt: unbase64(salt) },

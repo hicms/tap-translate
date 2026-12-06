@@ -524,6 +524,7 @@ function OptionsContent({
                   settingsVersion={settingsVersion}
                   dirty={dirty}
                   report={report}
+                  onSynced={replace}
                   onImport={async (value, options) => {
                     if (busyRef.current) return;
                     busyRef.current = true;
