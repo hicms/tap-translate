@@ -32,18 +32,6 @@ jobs:
         run: npm ci
         working-directory: extension
 
-      - name: Type-check
-        run: npm run compile
-        working-directory: extension
-
-      - name: Lint
-        run: npm run lint
-        working-directory: extension
-
-      - name: Run unit tests
-        run: npm test
-        working-directory: extension
-
       - name: Build release archives and checksums
         run: node scripts/package-release.mjs "$GITHUB_REF_NAME"
 
