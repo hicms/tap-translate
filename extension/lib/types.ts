@@ -51,6 +51,8 @@ export interface ProviderConfig {
   customHeaders: Record<string, string>;
   models: ProviderModel[];
   activeModelId: string;
+  /** Id of a bundled icon (lib/provider/lobe-icons.generated.ts); missing falls back to the preset icon for apiBase. */
+  icon?: string;
 }
 
 /** Languages available for extension UI chrome (independent of translation target). */

@@ -13,7 +13,7 @@ test('provider radio navigation waits for explicit confirmation and cancellation
 }) => {
   const page = await extContext.newPage();
   await page.goto(`chrome-extension://${extensionId}/options.html`);
-  const providers = page.locator('#serviceList .workspace-group');
+  const providers = page.locator('#serviceList .service-group');
   await expect(providers).toHaveCount(1);
   await page.locator('#addProviderBtn').click();
   const first = page.locator('[data-provider-id="local-api"] input');

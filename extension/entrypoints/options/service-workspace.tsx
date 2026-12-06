@@ -3,12 +3,15 @@ import { Button } from '@astryxdesign/core/Button';
 import { Check, Input, Select, FormDisabled, focusField } from '../../ui/fields';
 import { Dialog } from '../../ui/dialog';
 import { EditorTabs } from '../../ui/editor-tabs';
+import { ProviderIcon } from '../../ui/provider-icon';
 import { ProviderPicker } from '../../ui/provider-picker';
 import { useLocale } from '../../ui/locale';
-import { findProviderPreset, getProviderPreset, type ProviderPresetId } from '../../lib/provider/presets';
+import { findLobeIcon } from '../../lib/provider/icons';
+import { getProviderPreset, type ProviderPresetId } from '../../lib/provider/presets';
 import { defaultModelParameters } from '../../lib/settings/model-parameters';
 import { DEFAULT_MODEL_SCHEDULING } from '../../lib/settings/schema';
 import { modelDraft, providerDraft, type ModelDraft, type OptionsDraft, type ProviderDraft } from './draft';
+import { IconPicker } from './icon-picker';
 import { ModelParametersEditor } from './model-parameters';
 
 export type ServiceSelection = { providerId: string; modelId: string };
@@ -39,6 +42,7 @@ export function ServiceWorkspace({
 }) {
   const { t } = useLocale();
   const [adding, setAdding] = useState(false);
+  const [choosingIcon, setChoosingIcon] = useState(false);
   const [candidate, setCandidate] = useState<ProviderPresetId>('local-api');
   const locked = useContext(FormDisabled);
   const provider = draft.providers.find((item) => item.id === selection.providerId)!;
@@ -136,8 +140,7 @@ export function ServiceWorkspace({
           <div className="workspace-list-title">{t('currentModel')}</div>
           <div id="serviceList" className="workspace-list" aria-label={t('translationServices')}>
             {draft.providers.map((item) => (
-              <div key={item.id}>
-                <h3 className="workspace-group">{item.name || t('newProvider')}</h3>
+              <div key={item.id} className="service-group" role="group" aria-label={item.name || t('newProvider')}>
                 {item.models.map((entry) => (
                   <Button
                     key={entry.id}
@@ -151,15 +154,19 @@ export function ServiceWorkspace({
                       setEditing(true);
                     }}
                   >
-                    <img src={findProviderPreset(item.apiBase).iconPath} alt="" />
-                    <span className="service-item-copy">
-                      <span className="service-item-title">
-                        <strong>{entry.name || t('newModel')}</strong>
-                        {isDefault(item, entry) ? (
-                          <span className="service-default-badge">{t('defaultModel')}</span>
-                        ) : null}
+                    <span className="service-card">
+                      <span className="service-avatar">
+                        <ProviderIcon icon={item.icon} apiBase={item.apiBase} />
                       </span>
-                      <small>{item.name}</small>
+                      <span className="service-item-copy">
+                        <span className="service-item-title">
+                          <strong>{entry.name || t('newModel')}</strong>
+                          {isDefault(item, entry) ? (
+                            <span className="service-default-badge">{t('defaultModel')}</span>
+                          ) : null}
+                        </span>
+                        <small>{item.name}</small>
+                      </span>
                     </span>
                   </Button>
                 ))}
@@ -187,7 +194,7 @@ export function ServiceWorkspace({
               <Button id="addModelBtn" variant="ghost" label={t('addModel')} onClick={addModel} />
             </div>
             <div className="service-model-picker">
-              <img id="currentProviderIcon" src={findProviderPreset(provider.apiBase).iconPath} alt="" />
+              <ProviderIcon id="currentProviderIcon" icon={provider.icon} apiBase={provider.apiBase} />
               <Select
                 id="currentModel"
                 hideLabel
@@ -226,6 +233,16 @@ export function ServiceWorkspace({
               hidden={tab !== 'basic'}
               aria-label={t('workspaceBasicSettings')}
             >
+              <div className="field icon-field" id="providerIcon">
+                <span className="icon-field-label">{t('providerIcon')}</span>
+                <div className="icon-field-row">
+                  <span className="service-avatar">
+                    <ProviderIcon icon={provider.icon} apiBase={provider.apiBase} />
+                  </span>
+                  <span className="icon-field-name">{findLobeIcon(provider.icon)?.name ?? t('iconAuto')}</span>
+                  <Button id="chooseIconBtn" label={t('chooseIcon')} isDisabled={locked} onClick={() => setChoosingIcon(true)} />
+                </div>
+              </div>
               <div className="field-grid">
                 <Input
                   id="providerName"
@@ -409,6 +426,16 @@ export function ServiceWorkspace({
           </div>
         </div>
       </div>
+      <IconPicker
+        open={choosingIcon}
+        icon={provider.icon}
+        apiBase={provider.apiBase}
+        onClose={() => setChoosingIcon(false)}
+        onSelect={(icon) => {
+          update({ ...provider, icon });
+          setChoosingIcon(false);
+        }}
+      />
       <Dialog
         id="addProviderDialog"
         title={t('addProviderTitle')}

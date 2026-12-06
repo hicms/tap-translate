@@ -180,6 +180,114 @@
   font-weight: 500;
   line-height: 16px;
 }
+#serviceList,
+.service-group {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+#serviceList {
+  padding: 12px;
+}
+@media (min-width: 1001px) {
+  #serviceWorkspace {
+    grid-template-columns: 276px minmax(0, 1fr);
+  }
+}
+.service-list-item {
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+.service-list-item[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+}
+.service-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-background-body);
+}
+.provider-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.provider-icon.is-mono {
+  display: block;
+  background: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+.service-card,
+.icon-choice-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.service-avatar .provider-icon {
+  width: 22px;
+  height: 22px;
+}
+.icon-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.icon-field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.icon-field-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary);
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 8px;
+  max-height: min(52dvh, 420px);
+  margin-top: 12px;
+  padding: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.icon-choice {
+  height: 56px !important;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.icon-choice .provider-icon {
+  width: 28px;
+  height: 28px;
+}
+.icon-choice-auto {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 44px !important;
+}
+.icon-choice[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+}
 .service-editor,
 .site-cards,
 .site-card {

@@ -204,7 +204,7 @@ test.describe('provider and model workbench', () => {
     await expect(options.locator('#maxConcurrent input')).toHaveValue('5');
     await expect(options.locator('#batchSize input')).toHaveValue('12');
     await expect(options.locator('#systemPrompt textarea')).toHaveValue('Use academic terminology.');
-    await expect(options.locator('#serviceList .workspace-group')).toHaveCount(2);
+    await expect(options.locator('#serviceList .service-group')).toHaveCount(2);
     await chooseModel(options, -1);
     await expect(options.locator('#apiKey input')).toHaveValue('provider-two-secret');
     await chooseModel(options, 1);
@@ -216,9 +216,9 @@ test.describe('provider and model workbench', () => {
     await chooseModel(options, -1);
     await showServiceField(options, '#removeProviderBtn');
     await options.locator('#removeProviderBtn').click();
-    await expect(options.locator('#serviceList .workspace-group')).toHaveCount(1);
+    await expect(options.locator('#serviceList .service-group')).toHaveCount(1);
     await options.locator('#discardBtn').click();
-    await expect(options.locator('#serviceList .workspace-group')).toHaveCount(2);
+    await expect(options.locator('#serviceList .service-group')).toHaveCount(2);
     await expect(options).toHaveTitle(/TapTranslate/);
     await optionsLocale(options, 'zh-CN');
     await advancedSettings(options);

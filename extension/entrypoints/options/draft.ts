@@ -256,6 +256,7 @@ export function readProvider(provider: ProviderDraft, t: Translate, validate = t
     apiKey: provider.apiKey.trim(),
     persistApiKey: provider.persistApiKey,
     activeModelId: provider.activeModelId,
+    ...(provider.icon ? { icon: provider.icon } : {}),
     customHeaders: normalizeCustomHeaders(customHeaders),
     models: provider.models.map((model) => readModel(model, provider.id, t, validate)),
   };

@@ -222,6 +222,7 @@ export const providerConfigSchema = z.object({
     }
   }),
   activeModelId: z.string(),
+  icon: z.string().regex(/^[a-z0-9-]{1,64}$/).optional().catch(undefined),
 }).transform((provider) => ({
   ...provider,
   activeModelId: provider.models.some((model) => model.id === provider.activeModelId)
