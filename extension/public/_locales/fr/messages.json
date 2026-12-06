@@ -21,6 +21,8 @@
   "connectionModeDirect": {"message": "API directe (DeepSeek par défaut)"},
   "connectionModeProxy": {"message": "Proxy personnalisé"},
   "apiKey": {"message": "Clé API"},
+  "showApiKey": {"message": "Afficher la clé API"},
+  "hideApiKey": {"message": "Masquer la clé API"},
   "model": {"message": "Modèle"},
   "defaultMode": {"message": "Mode de traduction par défaut"},
   "save": {"message": "Enregistrer"},

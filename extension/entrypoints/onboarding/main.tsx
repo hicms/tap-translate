@@ -153,6 +153,9 @@ function Onboarding({ settings }: { settings: Settings }) {
               id="apiKey"
               label={t('apiKey')}
               type="password"
+              revealable
+              revealLabel={t('showApiKey')}
+              concealLabel={t('hideApiKey')}
               value={draft.apiKey}
               autoComplete="off"
               placeholder="sk-..."

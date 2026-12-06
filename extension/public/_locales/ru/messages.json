@@ -21,6 +21,8 @@
   "connectionModeDirect": {"message": "Прямой API (DeepSeek по умолчанию)"},
   "connectionModeProxy": {"message": "Свой прокси"},
   "apiKey": {"message": "Ключ API"},
+  "showApiKey": {"message": "Показать ключ API"},
+  "hideApiKey": {"message": "Скрыть ключ API"},
   "model": {"message": "Модель"},
   "defaultMode": {"message": "Режим перевода по умолчанию"},
   "save": {"message": "Сохранить"},

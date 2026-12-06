@@ -263,6 +263,9 @@ export function ServiceWorkspace({
                 id="apiKey"
                 label={t('apiKey')}
                 type="password"
+                revealable
+                revealLabel={t('showApiKey')}
+                concealLabel={t('hideApiKey')}
                 autoComplete="off"
                 placeholder="sk-..."
                 value={provider.apiKey}

@@ -21,6 +21,8 @@
   "connectionModeDirect": {"message": "直接 API（預設 DeepSeek）"},
   "connectionModeProxy": {"message": "自訂 Proxy"},
   "apiKey": {"message": "API 金鑰"},
+  "showApiKey": {"message": "顯示金鑰"},
+  "hideApiKey": {"message": "隱藏金鑰"},
   "model": {"message": "模型"},
   "defaultMode": {"message": "預設翻譯模式"},
   "save": {"message": "儲存"},

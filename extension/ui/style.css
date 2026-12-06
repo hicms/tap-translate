@@ -52,6 +52,45 @@ h3 {
   min-width: 0;
   width: 100%;
 }
+/* The shell is the positioning parent (Astryx gives it position: relative),
+   and the control keeps its end for the clear button, so the reveal button
+   is placed over the shell's own inline padding. */
+.field-revealable .astryx-text-input input {
+  padding-inline-end: 28px;
+}
+.field-reveal {
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-2, 8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  transform: translateY(-50%);
+  color: var(--color-icon-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-element);
+  cursor: pointer;
+}
+.field-reveal svg {
+  width: 18px;
+  height: 18px;
+}
+.field-reveal:hover {
+  color: var(--color-icon-primary);
+}
+.field-reveal:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.field-reveal:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--color-accent);

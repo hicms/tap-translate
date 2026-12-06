@@ -53,6 +53,12 @@
   "apiKey": {
     "message": "API key"
   },
+  "showApiKey": {
+    "message": "Show API key"
+  },
+  "hideApiKey": {
+    "message": "Hide API key"
+  },
   "model": {
     "message": "Model"
   },
