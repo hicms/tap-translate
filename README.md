@@ -104,9 +104,9 @@ make check-npm-audit      # runtime npm audit gate
 ```
 
 
-### Cross-device sync
+### Automatic sync with GitHub
 
-**Settings → Data → Cross-device sync** is off by default. Turn it on with a passphrase of at least 8 characters to keep translation services (including models and parameters), custom site content rules and the selected service the same on every device signed in to the same browser account (Chrome, Edge or Firefox sync). API keys and custom headers are encrypted with the passphrase before they reach browser sync; keys you chose not to persist are never uploaded. Enter the same passphrase on each additional device to join. Items changed on one device travel to the others; if both change the same item, the synced copy wins. Resetting the passphrase replaces the synced credentials, and a forgotten passphrase cannot be recovered. Items larger than the browser's per-item sync quota stay on their device. [Design and limits](docs/CLOUD-SYNC.md)
+**Settings → Data → Automatic sync with GitHub** is off by default. Sign in with GitHub once on each device (you type a short code on github.com, nothing else) and translation services (including models and parameters), custom site content rules, the selected service and API keys stay the same on every device automatically. The data lives in a secret gist in your own GitHub account and is refreshed every few minutes. API keys and custom headers are stored there as plain text; a service whose API key is not saved on the device is never uploaded. Signing out only forgets this device's token. [Design, limits and setup](docs/CLOUD-SYNC.md)
 
 ### Export and import
 

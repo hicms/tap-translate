@@ -299,7 +299,8 @@ export async function saveSettings(
   if (failure?.status === 'rejected') throw failure.reason;
   const cloudRelevant = Boolean(patch.providers) || 'activeProviderId' in patch || connectionChanged
     || 'siteContentRules' in patch || opts?.persistApiKey !== undefined;
-  if (cloudRelevant && !opts?.fromSync) await reconcileCloudSync();
+  // Not awaited: a network round trip must not hold up saving.
+  if (cloudRelevant && !opts?.fromSync) void reconcileCloudSync();
   return next;
 }
 

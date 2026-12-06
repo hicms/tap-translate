@@ -34,7 +34,7 @@ export default defineConfig({
         128: 'icons/icon128.png',
       },
     },
-    permissions: ['storage', 'contextMenus', 'activeTab', 'scripting', 'declarativeNetRequestWithHostAccess'],
+    permissions: ['storage', 'alarms', 'contextMenus', 'activeTab', 'scripting', 'declarativeNetRequestWithHostAccess'],
     host_permissions: ['http://localhost/*', 'http://127.0.0.1/*', 'http://[::1]/*'],
     // Remote hosts must be HTTPS. Loopback HTTP is covered by host_permissions.
     optional_host_permissions: ['https://*/'],

@@ -3,21 +3,25 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncPanel } from '../entrypoints/options/sync-panel';
-import { CloudSyncError, cloudSyncStatus, enableCloudSync, type CloudSyncStatus } from '../lib/sync/cloud-sync';
+import { cloudSyncStatus, reconcileCloudSync, signInCloudSync, signOutCloudSync, type CloudSyncStatus } from '../lib/sync/cloud-sync';
+import { GitHubAuthError, startDeviceLogin, waitForDeviceToken } from '../lib/sync/github-auth';
 import { createDefaultSettings } from '../lib/settings/schema';
 
-vi.mock('../lib/i18n', () => ({ getUiMessage: (key: string) => key }));
+const config = vi.hoisted(() => ({ id: 'client' }));
+vi.mock('../lib/sync/github-client', () => ({ get GITHUB_CLIENT_ID() { return config.id; } }));
+vi.mock('../lib/i18n', () => ({ getUiMessage: (key: string, subs?: unknown[]) => (subs?.length ? `${key}:${subs.join(',')}` : key) }));
 vi.mock('../lib/settings/storage', () => ({ getSettings: vi.fn(async () => (await import('../lib/settings/schema')).createDefaultSettings()) }));
-vi.mock('../lib/sync/cloud-sync', async () => ({
-  ...(await vi.importActual<object>('../lib/sync/cloud-sync')),
-  cloudSyncStatus: vi.fn(),
-  enableCloudSync: vi.fn(),
-  disableCloudSync: vi.fn(),
-  reconcileCloudSync: vi.fn(),
+vi.mock('../lib/sync/cloud-sync', () => ({
+  cloudSyncStatus: vi.fn(), signInCloudSync: vi.fn(), signOutCloudSync: vi.fn(), reconcileCloudSync: vi.fn(),
+}));
+vi.mock('../lib/sync/github-auth', async () => ({
+  ...(await vi.importActual<object>('../lib/sync/github-auth')),
+  startDeviceLogin: vi.fn(), waitForDeviceToken: vi.fn(),
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const off: CloudSyncStatus = { enabled: false, locked: false, cloudHasData: false, skipped: 0 };
+const off: CloudSyncStatus = { enabled: false };
+const device = { deviceCode: 'd', userCode: 'ABCD-1234', verificationUri: 'https://github.com/login/device', intervalSeconds: 5, expiresAt: Date.now() + 1e6 };
 let root: Root;
 let container: HTMLElement;
 const onSynced = vi.fn();
@@ -31,66 +35,82 @@ async function mount(status: CloudSyncStatus, dirty = false) {
   await act(async () => root.render(<SyncPanel dirty={dirty} disabled={false} onSynced={onSynced} report={report} />));
 }
 const button = (id: string) => container.querySelector<HTMLButtonElement>(`#${id}`)!;
-async function type(value: string) {
-  const input = container.querySelector<HTMLInputElement>('#syncPassphrase input')!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-}
+const text = () => container.textContent ?? '';
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  config.id = 'client';
+});
 afterEach(() => {
   act(() => root.unmount());
   document.body.replaceChildren();
 });
 
-describe('cloud sync panel', () => {
-  it('turns sync on with the typed passphrase and hands the merged settings to the form', async () => {
-    vi.mocked(enableCloudSync).mockResolvedValue();
+describe('GitHub sync panel', () => {
+  it('shows the code while waiting, then signs in and hands the merged settings to the form', async () => {
+    let approve!: (token: string) => void;
+    vi.mocked(startDeviceLogin).mockResolvedValue(device);
+    vi.mocked(waitForDeviceToken).mockReturnValue(new Promise(resolve => { approve = resolve; }));
+    vi.mocked(signInCloudSync).mockResolvedValue();
     await mount(off);
-    expect(button('syncSubmitBtn').textContent).toContain('syncTurnOn');
-    expect(button('syncSubmitBtn').disabled).toBe(true);
-    await type('correct horse battery');
-    expect(button('syncSubmitBtn').disabled).toBe(false);
-    await act(async () => button('syncSubmitBtn').click());
-    expect(enableCloudSync).toHaveBeenCalledWith('correct horse battery', { reset: false });
+    expect(button('syncNowBtn')).toBeNull();
+    await act(async () => button('syncSignInBtn').click());
+    expect(text()).toContain('ABCD-1234');
+    expect(container.querySelector<HTMLAnchorElement>('#syncDeviceCode a')!.href).toBe('https://github.com/login/device');
+    await act(async () => approve('gho_token'));
+    expect(signInCloudSync).toHaveBeenCalledWith('gho_token');
     expect(onSynced).toHaveBeenCalledWith(createDefaultSettings());
     expect(report).toHaveBeenCalledWith('syncEnabled');
+    expect(text()).not.toContain('ABCD-1234');
   });
 
-  it('offers to join when another device already synced, and explains a wrong passphrase', async () => {
-    vi.mocked(enableCloudSync).mockRejectedValue(new CloudSyncError('PASSWORD'));
-    await mount({ ...off, cloudHasData: true });
-    expect(button('syncSubmitBtn').textContent).toContain('syncJoin');
-    await type('not the passphrase');
-    await act(async () => button('syncSubmitBtn').click());
-    expect(container.querySelector('#syncError')?.textContent).toBe('syncErrorPASSWORD');
-    expect(onSynced).not.toHaveBeenCalled();
+  it('explains a denied login and lets the user cancel without an error', async () => {
+    vi.mocked(startDeviceLogin).mockResolvedValue(device);
+    vi.mocked(waitForDeviceToken).mockRejectedValueOnce(new GitHubAuthError('DENIED'));
+    await mount(off);
+    await act(async () => button('syncSignInBtn').click());
+    expect(container.querySelector('#syncError')?.textContent).toBe('syncErrorDENIED');
+    expect(signInCloudSync).not.toHaveBeenCalled();
+
+    vi.mocked(waitForDeviceToken).mockImplementationOnce((_login, signal) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new GitHubAuthError('ABORTED')));
+    }));
+    await act(async () => button('syncSignInBtn').click());
+    await act(async () => button('syncCancelBtn').click());
+    expect(container.querySelector('#syncError')).toBeNull();
+    expect(button('syncSignInBtn')).not.toBeNull();
   });
 
-  it('asks for the new passphrase when credentials are locked and can reset it', async () => {
-    vi.mocked(enableCloudSync).mockResolvedValue();
-    await mount({ enabled: true, locked: true, cloudHasData: true, skipped: 0 });
-    expect(container.querySelector('#syncStatus')?.textContent).toContain('syncStatusLocked');
-    expect(button('syncSubmitBtn').textContent).toContain('syncUnlock');
-    expect(button('syncNowBtn').disabled).toBe(true);
-    await act(async () => button('syncResetToggle').click());
-    await type('another staple passphrase');
-    await act(async () => button('syncSubmitBtn').click());
-    expect(enableCloudSync).toHaveBeenCalledWith('another staple passphrase', { reset: true });
+  it('cannot sign in when the build has no client id', async () => {
+    config.id = '';
+    await mount(off);
+    expect(container.querySelector('#syncNotConfigured')?.textContent).toBe('syncNotConfigured');
+    expect(button('syncSignInBtn').disabled).toBe(true);
   });
 
   it('does not change sync while the form has unsaved edits', async () => {
-    await mount(off, true);
-    expect(container.textContent).toContain('backupUnsaved');
-    await type('correct horse battery');
-    expect(button('syncSubmitBtn').disabled).toBe(true);
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1 }, true);
+    expect(text()).toContain('backupUnsaved');
+    expect(button('syncNowBtn').disabled).toBe(true);
+    expect(button('syncSignOutBtn').disabled).toBe(true);
   });
 
-  it('reports a recorded sync failure instead of claiming success', async () => {
-    await mount({ enabled: true, locked: false, cloudHasData: true, skipped: 2, failure: 'QUOTA', lastSyncAt: 1 });
-    expect(container.querySelector('#syncStatus')?.textContent).toContain('syncFailureQUOTA');
-    expect(container.querySelector('#syncStatus')?.textContent).toContain('syncSkipped');
+  it('syncs now and signs out while signed in', async () => {
+    vi.mocked(reconcileCloudSync).mockResolvedValue();
+    vi.mocked(signOutCloudSync).mockResolvedValue();
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1 });
+    expect(container.querySelector('#syncStatus')?.textContent).toContain('syncSignedInAs:octo');
+    await act(async () => button('syncNowBtn').click());
+    expect(reconcileCloudSync).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith('syncDone');
+    await act(async () => button('syncSignOutBtn').click());
+    expect(signOutCloudSync).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks to sign in again after GitHub rejected the token instead of claiming success', async () => {
+    await mount({ enabled: true, login: 'octo', failure: 'AUTH', lastSyncAt: 1 });
+    expect(container.querySelector('#syncStatus')?.textContent).toContain('syncFailureAUTH');
+    expect(button('syncSignInBtn').textContent).toContain('syncSignInAgain');
+    expect(button('syncNowBtn').disabled).toBe(true);
   });
 });

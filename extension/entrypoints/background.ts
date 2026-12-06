@@ -32,8 +32,7 @@ import { getOnboardingState, openOnboardingPage } from '../lib/settings/onboardi
 import { isConnectionConfigured } from '../lib/provider/connection';
 import { createContextMenuManager } from '../lib/context-menu';
 import { invalidateChangedCache } from '../lib/cache';
-import { reconcileCloudSync } from '../lib/sync/cloud-sync';
-import { SYNC_PREFIX } from '../lib/sync/items';
+import { reconcileCloudSync, scheduleCloudSync, SYNC_ALARM } from '../lib/sync/cloud-sync';
 
 const CONTEXT_MENU_ID = 'tap-translate-translate-selection';
 const translateGate = createFairGate(GLOBAL_TRANSLATE_LIMIT);
@@ -109,12 +108,13 @@ export default defineBackground(() => {
     .then((settings) => syncInputTranslateScript(settings.inputTranslate.enabled))
     .catch((error) => console.warn('[TapTranslate] input translation script sync failed:', error));
 
-  // Catches changes that arrived while this worker was not running.
-  void reconcileCloudSync();
+  // Alarms can be lost on browser restart; this worker wakes often, so only the schedule is repaired here.
+  void scheduleCloudSync().catch((error) => console.warn('[TapTranslate] cloud sync schedule failed:', error));
+  chrome.runtime.onStartup.addListener(() => { void reconcileCloudSync(); });
+  chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === SYNC_ALARM) void reconcileCloudSync(); });
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local') invalidateChangedCache(changes);
-    if (area === 'sync' && Object.keys(changes).some((name) => name.startsWith(SYNC_PREFIX))) void reconcileCloudSync();
     if (area === 'sync' && changes.inputTranslate) {
       const enabled = normalizeInputTranslate(changes.inputTranslate.newValue).enabled;
       const wasEnabled = normalizeInputTranslate(changes.inputTranslate.oldValue).enabled;

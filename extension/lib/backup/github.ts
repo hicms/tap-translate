@@ -59,7 +59,7 @@ export class GitHubRequestError extends BackupError {
   constructor(readonly status: number, error: BackupError) { super(error.code, error.retryAt); }
 }
 
-function responseError(response: Response): BackupError {
+export function responseError(response: Response): BackupError {
   if (response.status === 401) return new BackupError('TOKEN');
   if (response.status === 404) return new BackupError('NOT_FOUND');
   if (response.status === 413) return new BackupError('TOO_LARGE');

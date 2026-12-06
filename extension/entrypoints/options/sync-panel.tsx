@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Input } from '../../ui/fields';
 import { useLocale, type Translate } from '../../ui/locale';
+import { BackupError } from '../../lib/backup/errors';
 import { getSettings } from '../../lib/settings/storage';
-import {
-  CloudSyncError, cloudSyncStatus, disableCloudSync, enableCloudSync, reconcileCloudSync,
-  type CloudSyncStatus,
-} from '../../lib/sync/cloud-sync';
+import { cloudSyncStatus, reconcileCloudSync, signInCloudSync, signOutCloudSync, type CloudSyncStatus } from '../../lib/sync/cloud-sync';
+import { GitHubAuthError, startDeviceLogin, waitForDeviceToken, type DeviceLogin } from '../../lib/sync/github-auth';
+import { GITHUB_CLIENT_ID } from '../../lib/sync/github-client';
 import type { Settings } from '../../lib/types';
 import './sync.css';
 
 function errorText(error: unknown, t: Translate): string {
-  return t(error instanceof CloudSyncError ? `syncError${error.code}` : 'syncErrorUNKNOWN');
+  if (error instanceof GitHubAuthError) return t(`syncError${error.code}`);
+  if (error instanceof BackupError) return t(error.code === 'TOKEN' || error.code === 'FORBIDDEN' ? 'syncErrorAUTH' : 'syncErrorNETWORK');
+  return t('syncErrorUNKNOWN');
 }
 
 export function SyncPanel({ dirty, disabled, onSynced, report }: {
@@ -21,11 +22,11 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
 }) {
   const { t, locale } = useLocale();
   const [status, setStatus] = useState<CloudSyncStatus | null>(null);
-  const [passphrase, setPassphrase] = useState('');
-  const [resetting, setResetting] = useState(false);
+  const [login, setLogin] = useState<DeviceLogin | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const running = useRef(false);
+  const abort = useRef<AbortController | null>(null);
   const blocked = disabled || dirty || busy;
 
   const refresh = useCallback(async () => {
@@ -34,55 +35,62 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
     return current;
   }, []);
   useEffect(() => { void refresh().catch(failure => setError(errorText(failure, t))); }, [refresh]);
+  useEffect(() => () => abort.current?.abort(), []);
 
   function run(action: () => Promise<void>, done: string) {
     if (running.current || blocked) return;
     running.current = true; setBusy(true); setError('');
     void action().then(async () => {
-      setPassphrase(''); setResetting(false);
       onSynced(await getSettings());
       if (!(await refresh()).failure) report(t(done));
-    }).catch(failure => setError(errorText(failure, t)))
-      .finally(() => { running.current = false; setBusy(false); });
+    }).catch(failure => { if (!(failure instanceof GitHubAuthError && failure.code === 'ABORTED')) setError(errorText(failure, t)); })
+      .finally(() => { running.current = false; setBusy(false); setLogin(null); });
   }
 
+  // The permission prompt needs the click's user activation, so startDeviceLogin must be the first await.
+  function signIn() {
+    abort.current = new AbortController();
+    const { signal } = abort.current;
+    run(async () => {
+      const started = await startDeviceLogin();
+      setLogin(started);
+      await signInCloudSync(await waitForDeviceToken(started, signal));
+    }, 'syncEnabled');
+  }
+
+  const signedIn = Boolean(status?.enabled);
+  const needsSignIn = status !== null && (!signedIn || status.failure === 'AUTH' || status.failure === 'PERMISSION');
   const lastSync = status?.lastSyncAt ? t('syncLastSync', [new Date(status.lastSyncAt).toLocaleString(locale)]) : t('syncNeverSynced');
-  const showForm = status !== null && (!status.enabled || status.locked || resetting);
-  const enableLabel = status?.locked ? 'syncUnlock' : status?.cloudHasData ? 'syncJoin' : 'syncTurnOn';
 
   return <div className="data-block sync-panel" id="syncPanel" aria-busy={busy}>
     <h3>{t('syncTitle')}</h3>
     <p className="hint">{t('syncLead')}</p>
     {dirty ? <p role="status">{t('backupUnsaved')}</p> : null}
     {status ? <div role="status" aria-live="polite" id="syncStatus">
-      <strong>{t(!status.enabled ? 'syncStatusOff' : status.locked ? 'syncStatusLocked' : 'syncStatusOn')}</strong>
-      {status.enabled && !status.locked ? <p className="hint">{lastSync}</p> : null}
+      <strong>{signedIn ? t('syncSignedInAs', [status.login ?? '']) : t('syncStatusOff')}</strong>
+      {signedIn ? <p className="hint">{lastSync}</p> : null}
       {status.failure ? <p className="sync-error">{t(`syncFailure${status.failure}`)}</p> : null}
-      {status.skipped ? <p className="sync-error">{t('syncSkipped', [status.skipped])}</p> : null}
     </div> : null}
     {error ? <p className="sync-error" role="alert" id="syncError">{error}</p> : null}
-    {showForm ? <div className="sync-form">
-      <Input id="syncPassphrase" type="password" label={t('syncPassphrase')} autoComplete="off" disabled={blocked}
-        hint={t(resetting ? 'syncResetHint' : status.cloudHasData ? 'syncJoinHint' : 'syncPassphraseHint')}
-        value={passphrase} onChange={setPassphrase} />
+    {!GITHUB_CLIENT_ID ? <p className="sync-error" id="syncNotConfigured">{t('syncNotConfigured')}</p> : null}
+    {login ? <div className="sync-form" id="syncDeviceCode">
+      <p>{t('syncWaiting')}</p>
+      <p><a href={login.verificationUri} target="_blank" rel="noreferrer">{login.verificationUri}</a></p>
+      <p>{t('syncCode')}: <strong className="sync-code">{login.userCode}</strong></p>
       <div className="actions-inline">
-        <Button id="syncSubmitBtn" variant="primary" isDisabled={blocked || !passphrase}
-          label={t(resetting ? 'syncReset' : enableLabel)}
-          onClick={() => run(() => enableCloudSync(passphrase, { reset: resetting }), 'syncEnabled')} />
-        {status.enabled ? <Button id="syncResetToggle" variant="ghost" isDisabled={blocked} label={t(resetting ? 'cancel' : 'syncReset')}
-          onClick={() => { setResetting(value => !value); setPassphrase(''); }} /> : null}
+        <Button id="syncCancelBtn" variant="ghost" label={t('cancel')} onClick={() => abort.current?.abort()} />
       </div>
     </div> : null}
-    {status?.enabled ? <>
-      <div className="actions-inline">
-        <Button id="syncNowBtn" label={t('syncNow')} isDisabled={blocked || status.locked}
+    <div className="actions-inline">
+      {needsSignIn && !login ? <Button id="syncSignInBtn" variant="primary" isDisabled={blocked || !GITHUB_CLIENT_ID}
+        label={t(signedIn ? 'syncSignInAgain' : 'syncSignIn')} onClick={signIn} /> : null}
+      {signedIn && !login ? <>
+        <Button id="syncNowBtn" label={t('syncNow')} isDisabled={blocked || status?.failure === 'AUTH'}
           onClick={() => run(reconcileCloudSync, 'syncDone')} />
-        <Button id="syncDisableBtn" variant="ghost" label={t('syncTurnOff')} isDisabled={blocked}
-          onClick={() => run(disableCloudSync, 'syncDisabled')} />
-        {!showForm ? <Button id="syncResetToggle" variant="ghost" label={t('syncReset')} isDisabled={blocked}
-          onClick={() => setResetting(true)} /> : null}
-      </div>
-      <p className="hint">{t('syncTurnOffHint')}</p>
-    </> : null}
+        <Button id="syncSignOutBtn" variant="ghost" label={t('syncSignOut')} isDisabled={blocked}
+          onClick={() => run(signOutCloudSync, 'syncDisabled')} />
+      </> : null}
+    </div>
+    {signedIn && !login ? <p className="hint">{t('syncSignOutHint')}</p> : null}
   </div>;
 }

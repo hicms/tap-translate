@@ -2,48 +2,59 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSettings, saveSettings } from '../lib/settings/storage';
 import { createDefaultSettings } from '../lib/settings/schema';
 import {
-  cloudSyncStatus, CloudSyncError, disableCloudSync, enableCloudSync, reconcileCloudSync,
+  cloudSyncStatus, reconcileCloudSync, scheduleCloudSync, signInCloudSync, signOutCloudSync, SYNC_ALARM,
 } from '../lib/sync/cloud-sync';
+import { SYNC_GIST_DESCRIPTION, SyncGist } from '../lib/sync/gist-store';
+import { FakeSyncGitHub } from './helpers/sync-github';
 import { mockChromeStorage } from './helpers/settings-storage';
 
-const PASSPHRASE = 'correct horse battery';
-const NEW_PASSPHRASE = 'another staple passphrase';
-
-/** One browser profile: its own local and session storage, sharing the signed-in account's sync storage. */
+/** One browser profile: its own storage and alarms, its own GitHub token. */
 class Device {
   private local: Record<string, unknown> = {};
-  private session: Record<string, unknown> = {};
   private storage?: ReturnType<typeof mockChromeStorage>;
-  constructor(private readonly cloud: Map<string, unknown>) {}
+  alarms = new Map<string, unknown>();
+  constructor(readonly token: string) {}
   use(): void {
-    this.leave();
-    this.storage = mockChromeStorage({ syncStore: this.cloud, local: this.local, session: this.session });
-  }
-  private leave(): void {
-    if (!this.storage) return;
-    this.local = Object.fromEntries(this.storage.local);
-    this.session = Object.fromEntries(this.storage.session);
+    if (this.storage) this.local = Object.fromEntries(this.storage.local);
+    this.storage = mockChromeStorage({ local: this.local });
+    Object.assign(chrome, {
+      runtime: {},
+      permissions: { contains: vi.fn(async () => true), request: vi.fn(async () => true) },
+      alarms: {
+        get: vi.fn(async (name: string) => this.alarms.get(name)),
+        create: vi.fn(async (name: string, info: unknown) => { this.alarms.set(name, info); }),
+        clear: vi.fn(async (name: string) => this.alarms.delete(name)),
+      },
+    });
   }
 }
 
 function provider(overrides: Record<string, unknown> = {}) {
   return { ...createDefaultSettings().providers[0]!, apiKey: 'sk-secret-key', customHeaders: { Authorization: 'Bearer header-secret' }, ...overrides };
 }
-const cloudNames = (cloud: Map<string, unknown>) => [...cloud.keys()].filter((name) => name.startsWith('tt.')).sort();
-const syncWrites = () => [
-  ...vi.mocked(chrome.storage.sync.set).mock.calls.flatMap(([patch]) => Object.keys(patch)),
-  ...vi.mocked(chrome.storage.sync.remove).mock.calls.flatMap(([keys]) => (Array.isArray(keys) ? keys : [keys])),
-].filter((name) => name.startsWith('tt.'));
+const rule = (host: string) => ({ host, ignore: ['.ad'] });
+const bodyText = (github: FakeSyncGitHub) => JSON.stringify(github.calls.map(call => call.body ?? null));
+const gistItems = (github: FakeSyncGitHub) => [...github.gists.values()].flatMap(gist =>
+  Object.values(gist.files).map(file => JSON.parse(file.content) as { n?: string; v: unknown }));
+const gistNames = (github: FakeSyncGitHub) => gistItems(github).flatMap(item => (item.n ? [item.n] : [])).sort();
 
-describe('cloud sync', () => {
-  let cloud: Map<string, unknown>;
+describe('GitHub sync', () => {
+  let github: FakeSyncGitHub;
   let a: Device;
   let b: Device;
   beforeEach(() => {
-    vi.stubGlobal('navigator', { locks: { request: vi.fn(async (_name, _options, run) => run({})) } });
-    cloud = new Map();
-    a = new Device(cloud);
-    b = new Device(cloud);
+    let tail: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal('navigator', { locks: { request: vi.fn((_name, _options, run: () => Promise<unknown>) => {
+      const result = tail.then(run);
+      tail = result.catch(() => undefined);
+      return result;
+    }) } });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    github = new FakeSyncGitHub();
+    vi.stubGlobal('fetch', github.fetch);
+    a = new Device('token-a');
+    b = new Device('token-b');
+    github.tokens.add(a.token).add(b.token);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -52,166 +63,180 @@ describe('cloud sync', () => {
 
   async function startOnA() {
     a.use();
-    await saveSettings({ providers: [provider()], siteContentRules: [{ host: 'example.com', ignore: ['.ad'] }] });
-    await enableCloudSync(PASSPHRASE);
+    await saveSettings({ providers: [provider()], siteContentRules: [rule('example.com')] });
+    await signInCloudSync(a.token);
   }
 
-  it('writes nothing to the cloud until it is turned on', async () => {
+  it('does nothing with GitHub until the user signs in', async () => {
     a.use();
-    await saveSettings({ providers: [provider()], siteContentRules: [{ host: 'example.com', ignore: ['.ad'] }] });
-    expect(cloudNames(cloud)).toEqual([]);
-    expect((await cloudSyncStatus()).enabled).toBe(false);
+    await saveSettings({ providers: [provider()], siteContentRules: [rule('example.com')] });
+    await reconcileCloudSync();
+    expect(github.calls).toEqual([]);
+    expect(await cloudSyncStatus()).toMatchObject({ enabled: false });
   });
 
-  it('uploads one item per provider and rule and never exposes credentials in the clear', async () => {
+  it('creates one secret gist on the first device with every provider, rule and credential', async () => {
     await startOnA();
     const id = (await getSettings()).providers[0]!.id;
-    expect(cloudNames(cloud)).toEqual(['tt.a', 'tt.k', `tt.p.${id}`, 'tt.r.example.com', `tt.s.${id}`]);
-    const stored = JSON.stringify([...cloud]);
-    expect(stored).not.toContain('sk-secret-key');
-    expect(stored).not.toContain('header-secret');
-    expect(cloud.get(`tt.s.${id}`)).toEqual({ iv: expect.any(String), ct: expect.any(String) });
+    expect([...github.gists.values()]).toHaveLength(1);
+    const gist = [...github.gists.values()][0]!;
+    expect(gist).toMatchObject({ public: false, description: SYNC_GIST_DESCRIPTION });
+    expect(gistNames(github)).toEqual(['tt.a', `tt.p.${id}`, 'tt.r.example.com'].sort());
+    const stored = gistItems(github).find(item => item.n === `tt.p.${id}`)!.v as { v: Record<string, unknown> };
+    expect(stored.v).toMatchObject({ apiKey: 'sk-secret-key', customHeaders: { Authorization: 'Bearer header-secret' } });
+    expect(await cloudSyncStatus()).toMatchObject({ enabled: true, login: 'octo', failure: undefined });
   });
 
-  it('lets a second device join with the passphrase and receive providers, rules and credentials', async () => {
+  it('names files by hash so any provider id is safe, and never uploads the token', async () => {
+    a.use();
+    await saveSettings({ providers: [provider({ id: 'weird/id with spaces' })] });
+    await signInCloudSync(a.token);
+    const files = Object.keys([...github.gists.values()][0]!.files);
+    expect(files.every(name => name === 'tt.meta.json' || /^tt-[0-9a-f]{32}\.json$/.test(name))).toBe(true);
+    expect(JSON.stringify([...github.gists.values()])).not.toContain(a.token);
+  });
+
+  it('lets a second device find the gist and receive providers, rules and credentials', async () => {
     await startOnA();
     b.use();
-    await enableCloudSync(PASSPHRASE);
+    await signInCloudSync(b.token);
     const settings = await getSettings();
     expect(settings.providers[0]).toMatchObject({ apiKey: 'sk-secret-key', customHeaders: { Authorization: 'Bearer header-secret' } });
-    expect(settings.siteContentRules).toEqual([{ host: 'example.com', ignore: ['.ad'] }]);
-    expect(settings.activeProviderId).toBe(settings.providers[0]!.id);
-    expect(await cloudSyncStatus()).toMatchObject({ enabled: true, locked: false });
+    expect(settings.siteContentRules).toEqual([rule('example.com')]);
+    expect(github.gists.size).toBe(1);
   });
 
-  it('rejects a wrong or too short passphrase without changing this device', async () => {
+  it('uploads only what changed and does not echo applied changes back', async () => {
     await startOnA();
-    b.use();
-    const before = await getSettings();
-    await expect(enableCloudSync('definitely not it')).rejects.toMatchObject({ code: 'PASSWORD' });
-    await expect(enableCloudSync('short')).rejects.toBeInstanceOf(CloudSyncError);
-    await expect(enableCloudSync('short')).rejects.toMatchObject({ code: 'PASSWORD_LENGTH' });
-    expect((await cloudSyncStatus()).enabled).toBe(false);
-    expect(await getSettings()).toEqual(before);
-  });
+    await saveSettings({ siteContentRules: [rule('example.com'), rule('news.test')] });
+    await reconcileCloudSync();
+    const patches = github.patches();
+    expect(patches).toHaveLength(2);
+    const files = Object.values(patches.at(-1)!.body!.files!);
+    expect(files).toHaveLength(1);
+    expect(JSON.parse(files[0]!.content)).toMatchObject({ n: 'tt.r.news.test' });
 
-  it('sends only changed items and carries edits and deletions to the other device', async () => {
-    await startOnA();
     b.use();
-    await enableCloudSync(PASSPHRASE);
-    vi.mocked(chrome.storage.sync.set).mockClear();
-    vi.mocked(chrome.storage.sync.remove).mockClear();
-    await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.ad', '.promo'] }] });
-    expect(syncWrites()).toEqual(['tt.r.example.com']);
-
+    await signInCloudSync(b.token);
+    const before = github.patches().length;
+    await reconcileCloudSync();
+    expect((await getSettings()).siteContentRules.map(item => item.host)).toEqual(['example.com', 'news.test']);
     a.use();
     await reconcileCloudSync();
-    expect((await getSettings()).siteContentRules).toEqual([{ host: 'example.com', ignore: ['.ad', '.promo'] }]);
+    expect(github.patches()).toHaveLength(before);
+  });
 
+  it('propagates a deletion to the other device', async () => {
+    await startOnA();
     b.use();
-    await saveSettings({ siteContentRules: [] });
-    expect(cloud.has('tt.r.example.com')).toBe(false);
+    await signInCloudSync(b.token);
     a.use();
+    await saveSettings({ siteContentRules: [] });
+    await reconcileCloudSync();
+    expect(gistNames(github)).not.toContain('tt.r.example.com');
+    b.use();
     await reconcileCloudSync();
     expect((await getSettings()).siteContentRules).toEqual([]);
   });
 
-  it('does nothing when there is nothing new, so its own writes do not echo', async () => {
-    await startOnA();
-    vi.mocked(chrome.storage.sync.set).mockClear();
-    vi.mocked(chrome.storage.sync.remove).mockClear();
-    await reconcileCloudSync();
-    await reconcileCloudSync();
-    expect(syncWrites()).toEqual([]);
-  });
-
-  it('keeps the cloud copy of an item changed on both sides and the local change of every other item', async () => {
+  it('keeps edits to different items from both devices and lets the cloud win for the same item', async () => {
     await startOnA();
     b.use();
-    await enableCloudSync(PASSPHRASE);
-    cloud.set('tt.r.example.com', { o: 0, v: { host: 'example.com', ignore: ['.from-cloud'] } });
-    await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.local'] }, { host: 'other.com', ignore: ['.x'] }] });
+    await signInCloudSync(b.token);
+    a.use();
+    await saveSettings({ siteContentRules: [rule('example.com'), rule('from-a.test')] });
+    b.use();
+    await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.b-edit'] }, rule('from-b.test')] });
+    a.use();
+    await reconcileCloudSync();
+    b.use();
+    await reconcileCloudSync();
     const rules = (await getSettings()).siteContentRules;
-    expect(rules).toEqual([{ host: 'example.com', ignore: ['.from-cloud'] }, { host: 'other.com', ignore: ['.x'] }]);
-    expect(cloud.has('tt.r.other.com')).toBe(true);
+    expect(rules.map(item => item.host).sort()).toEqual(['example.com', 'from-a.test', 'from-b.test']);
+    expect(rules.find(item => item.host === 'example.com')!.ignore).toEqual(['.b-edit']);
   });
 
-  it('never uploads a key the user chose not to keep', async () => {
+  it('never uploads an API key the user chose not to persist, and keeps the local one on pull', async () => {
     a.use();
-    await saveSettings({ providers: [provider({ persistApiKey: false, customHeaders: {} })] });
-    await enableCloudSync(PASSPHRASE);
-    expect(cloudNames(cloud).some((name) => name.startsWith('tt.s.'))).toBe(false);
-    expect(JSON.stringify([...cloud])).not.toContain('sk-secret-key');
+    await saveSettings({ providers: [provider({ persistApiKey: false })] });
+    await signInCloudSync(a.token);
+    expect(bodyText(github)).not.toContain('sk-secret-key');
+    expect(JSON.stringify([...github.gists.values()])).not.toContain('sk-secret-key');
+    const id = (await getSettings()).providers[0]!.id;
+    expect(gistNames(github)).toContain(`tt.p.${id}`);
   });
 
-  it('skips an item over the per-item quota and still syncs the rest', async () => {
-    a.use();
-    const huge = { host: 'big.example', content: Array.from({ length: 5 }, (_, i) => `${i}${'a'.repeat(1900)}`) };
-    await saveSettings({ siteContentRules: [huge, { host: 'small.example', ignore: ['.ad'] }] });
-    await enableCloudSync(PASSPHRASE);
-    expect(cloud.has('tt.r.big.example')).toBe(false);
-    expect(cloud.has('tt.r.small.example')).toBe(true);
-    expect((await cloudSyncStatus()).skipped).toBe(1);
-    expect((await getSettings()).siteContentRules).toHaveLength(2);
-  });
-
-  it('keeps saving locally and reports the failure when the cloud quota is exceeded', async () => {
+  it('uploads everything again when the gist was deleted, without touching local settings', async () => {
     await startOnA();
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const set = vi.mocked(chrome.storage.sync.set).getMockImplementation()!;
-    vi.mocked(chrome.storage.sync.set).mockImplementation(async (patch) => {
-      if (Object.keys(patch).some((name) => name.startsWith('tt.'))) throw new Error('QUOTA_BYTES quota exceeded');
-      return (set as unknown as (patch: object) => Promise<void>)(patch);
-    });
-    const saved = await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.new'] }] });
-    expect(saved.siteContentRules).toEqual([{ host: 'example.com', ignore: ['.new'] }]);
-    expect((await getSettings()).siteContentRules).toEqual(saved.siteContentRules);
-    expect((await cloudSyncStatus()).failure).toBe('QUOTA');
-  });
-
-  it('locks credentials after another device resets the passphrase, and unlocks with the new one', async () => {
-    await startOnA();
-    b.use();
-    await enableCloudSync(PASSPHRASE);
-    a.use();
-    await enableCloudSync(NEW_PASSPHRASE, { reset: true });
-
-    b.use();
-    expect(await cloudSyncStatus()).toMatchObject({ enabled: true, locked: true });
-    await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.b-edit'] }] });
-    expect(cloud.get('tt.r.example.com')).toMatchObject({ v: { ignore: ['.b-edit'] } });
-    expect((await getSettings()).providers[0]!.apiKey).toBe('sk-secret-key');
-    await expect(enableCloudSync(PASSPHRASE)).rejects.toMatchObject({ code: 'PASSWORD' });
-
-    await enableCloudSync(NEW_PASSPHRASE);
-    expect(await cloudSyncStatus()).toMatchObject({ enabled: true, locked: false });
-    expect((await getSettings()).providers[0]!.apiKey).toBe('sk-secret-key');
-  });
-
-  it('uploads again instead of erasing this device when the cloud was wiped', async () => {
-    await startOnA();
-    cloud.clear();
+    github.gists.clear();
     await reconcileCloudSync();
-    expect((await getSettings()).providers[0]!.apiKey).toBe('sk-secret-key');
-    expect(cloudNames(cloud)).toContain('tt.k');
-    expect(cloudNames(cloud).some((name) => name.startsWith('tt.p.'))).toBe(true);
+    expect(github.gists.size).toBe(1);
+    expect(gistNames(github)).toContain('tt.r.example.com');
+    expect((await getSettings()).siteContentRules).toEqual([rule('example.com')]);
+    expect((await cloudSyncStatus()).failure).toBeUndefined();
   });
 
-  it('stops uploading after it is turned off and leaves local settings as they are', async () => {
-    await startOnA();
-    await disableCloudSync();
-    const before = cloudNames(cloud);
-    await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.later'] }] });
-    expect(cloudNames(cloud)).toEqual(before);
-    expect((await cloudSyncStatus()).enabled).toBe(false);
-    expect((await getSettings()).providers[0]!.apiKey).toBe('sk-secret-key');
+  it('picks the oldest sync gist and removes the duplicate a racing device created', async () => {
+    const older = github.add(SYNC_GIST_DESCRIPTION, { 'tt.meta.json': { content: '{"v":1}' } });
+    github.add('someone elses notes', { 'a.txt': { content: 'x' } });
+    github.add(SYNC_GIST_DESCRIPTION, { 'tt.meta.json': { content: '{"v":1}' } }, true);
+    const store = new SyncGist(a.token);
+    a.use();
+    expect(await store.find()).toBe(older);
+    const created = await store.create();
+    expect(created).toBe(older);
+    expect([...github.gists.values()].filter(gist => gist.description === SYNC_GIST_DESCRIPTION && !gist.public)).toHaveLength(1);
   });
 
-  it('still saves when this browser cannot coordinate locks', async () => {
+  it('records a rejected token, stops asking GitHub, and recovers after signing in again', async () => {
     await startOnA();
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.stubGlobal('navigator', {});
-    const saved = await saveSettings({ siteContentRules: [{ host: 'example.com', ignore: ['.offline'] }] });
-    expect(saved.siteContentRules).toEqual([{ host: 'example.com', ignore: ['.offline'] }]);
+    github.tokens.delete(a.token);
+    await saveSettings({ siteContentRules: [rule('example.com'), rule('later.test')] });
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).failure).toBe('AUTH');
+    expect((await getSettings()).siteContentRules).toHaveLength(2);
+    const requests = github.calls.length;
+    await reconcileCloudSync();
+    expect(github.calls).toHaveLength(requests);
+
+    github.tokens.add('token-a2');
+    await signInCloudSync('token-a2');
+    expect((await cloudSyncStatus()).failure).toBeUndefined();
+    expect(gistNames(github)).toContain('tt.r.later.test');
+  });
+
+  it('keeps saving locally when GitHub is unreachable and catches up on the next sync', async () => {
+    await startOnA();
+    github.failWith.push(500, 500);
+    await saveSettings({ siteContentRules: [rule('example.com'), rule('offline.test')] });
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).failure).toBe('FAILED');
+    expect((await getSettings()).siteContentRules).toHaveLength(2);
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).failure).toBeUndefined();
+    expect(gistNames(github)).toContain('tt.r.offline.test');
+  });
+
+  it('signs out by forgetting the token while leaving the gist and local settings alone', async () => {
+    await startOnA();
+    await signOutCloudSync();
+    expect(await cloudSyncStatus()).toEqual({ enabled: false, login: undefined, lastSyncAt: undefined, failure: undefined });
+    expect(github.gists.size).toBe(1);
+    expect(a.alarms.has(SYNC_ALARM)).toBe(false);
+    const requests = github.calls.length;
+    await saveSettings({ siteContentRules: [] });
+    await reconcileCloudSync();
+    expect(github.calls).toHaveLength(requests);
+    expect((await chrome.storage.local.get(null))['tapTranslateCloudSync']).toEqual({ enabled: false, base: {} });
+  });
+
+  it('schedules a five minute alarm once and repairs it after a browser restart', async () => {
+    await startOnA();
+    expect(a.alarms.get(SYNC_ALARM)).toEqual({ periodInMinutes: 5 });
+    await scheduleCloudSync();
+    expect(chrome.alarms.create).toHaveBeenCalledTimes(1);
+    a.alarms.clear();
+    await scheduleCloudSync();
+    expect(a.alarms.get(SYNC_ALARM)).toEqual({ periodInMinutes: 5 });
   });
 });

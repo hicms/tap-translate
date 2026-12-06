@@ -3,3 +3,4 @@
 .sync-form { display: flex; flex-direction: column; gap: 12px; max-width: 540px; }
 .sync-panel .actions-inline { flex-wrap: wrap; }
 .sync-error { color: var(--color-text-red); overflow-wrap: anywhere; }
+.sync-code { font-family: ui-monospace, monospace; font-size: 1.25em; letter-spacing: 0.1em; user-select: all; }
