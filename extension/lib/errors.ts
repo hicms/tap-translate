@@ -111,6 +111,41 @@ export function userFacing(code: TapTranslateErrorCode, detail?: string): UserFa
   };
 }
 
+// Provider wording for a request whose input or output exceeds a model limit.
+// "This model's maximum context length…" must not read as a missing model.
+const REQUEST_TOO_LARGE = /context[ _-]?(?:length|window)|too many tokens|too long|maximum[^.]*tokens|token limit|max_(?:completion_)?tokens|reduce the length/i;
+
+/** Whether an HTTP failure says the request is too large; a smaller batch may succeed. */
+export function isRequestTooLarge(status: number, bodySnippet?: string): boolean {
+  if (status === 413) return true;
+  return (status === 400 || status === 422) && REQUEST_TOO_LARGE.test(String(bodySnippet || ''));
+}
+
+/** The provider's own error message from an error body, if it has one. */
+export function upstreamErrorMessage(body: string | undefined | null): string | undefined {
+  const text = String(body ?? '').trim();
+  if (!text) return undefined;
+  const pick = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.trim() ? value : undefined;
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // Gateways sometimes answer with an HTML error page; it explains nothing.
+    return text.startsWith('<') ? undefined : text;
+  }
+  if (!data || typeof data !== 'object') return pick(data);
+  const { error, message, detail } = data as { error?: unknown; message?: unknown; detail?: unknown };
+  const nested = error && typeof error === 'object' ? (error as { message?: unknown }).message : error;
+  return pick(nested) ?? pick(message) ?? pick(detail);
+}
+
+/** `HTTP 400: <provider reason>`; sanitized and truncated by TapTranslateError. */
+export function httpErrorDetail(status: number, body?: string): string {
+  const reason = upstreamErrorMessage(body);
+  return reason ? `HTTP ${status}: ${reason}` : `HTTP ${status}`;
+}
+
 /** Map HTTP status (+ optional body snippet) to a stable code. */
 export function classifyHttpStatus(status: number, bodySnippet?: string): TapTranslateErrorCode {
   if (status === 401 || status === 403) return 'AUTH_INVALID';
@@ -125,6 +160,7 @@ export function classifyHttpStatus(status: number, bodySnippet?: string): TapTra
   if (status === 408 || status === 504) return 'UPSTREAM_TIMEOUT';
   if (status >= 500) return 'UPSTREAM_UNAVAILABLE';
   if (status >= 400) {
+    if (isRequestTooLarge(status, bodySnippet)) return 'UPSTREAM_UNAVAILABLE';
     const msg = String(bodySnippet || '').toLowerCase();
     if (msg.includes('model')) return 'MODEL_NOT_FOUND';
     if (msg.includes('auth') || msg.includes('key') || msg.includes('unauthorized')) {

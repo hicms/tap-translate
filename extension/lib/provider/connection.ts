@@ -2,6 +2,7 @@ import type { Settings } from '../types';
 import { assertSecureApiBase, buildRequestHeaders } from '../settings/schema';
 import { applyModelParameters } from './parameters';
 import { ThinkingConfigurationError } from './thinking';
+import { httpErrorDetail, sanitizeDetail } from '../errors';
 import { fetchCompletion, isLocalApiBase } from './local-request';
 
 export type ConnectionCode =
@@ -161,11 +162,10 @@ export async function testConnection(
   if (response.status === 429) {
     return result('RATE_LIMITED', { latencyMs, detail: 'HTTP 429' });
   }
-  if (response.status >= 500) {
-    return result('UPSTREAM_UNAVAILABLE', { latencyMs, detail: `HTTP ${response.status}` });
-  }
   if (!response.ok) {
-    return result('UPSTREAM_UNAVAILABLE', { latencyMs, detail: `HTTP ${response.status}` });
+    // Show the provider's reason (e.g. an unsupported parameter) next to the status.
+    const errText = await response.text().catch(() => '');
+    return result('UPSTREAM_UNAVAILABLE', { latencyMs, detail: sanitizeDetail(httpErrorDetail(response.status, errText)) });
   }
 
   try {

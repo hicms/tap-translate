@@ -1,6 +1,9 @@
 import type { Settings } from '../types';
 import { buildRequestHeaders } from '../settings/schema';
-import { TapTranslateError, classifyHttpStatus, isAbortError } from '../errors';
+import {
+  TapTranslateError, classifyHttpStatus, httpErrorDetail, isAbortError, isRequestTooLarge,
+  type TapTranslateErrorCode,
+} from '../errors';
 import { buildPlainTextPrompt, buildSystemPrompt } from './prompt';
 import { parseTranslationArray } from './parse';
 import { applyModelParameters } from './parameters';
@@ -47,6 +50,12 @@ async function callLLM(
   );
 
   let choice = await requestCompletion(body, settings, signal);
+  const incomplete = (finish: unknown): TapTranslateError => {
+    const detail = `incomplete response (finish_reason=${String(finish)})`;
+    // A truncated batch can fit once it is split; a truncated single text cannot.
+    return finish === 'length' ? new BatchTooLargeError('RESPONSE_MALFORMED', detail)
+      : new TapTranslateError('RESPONSE_MALFORMED', { detail });
+  };
   // Retry only an automatic budget, once, without replacing the user's cap.
   // Use the actual field/value after thinking and vendor parameter resolution.
   const tokenField = 'max_completion_tokens' in body ? 'max_completion_tokens' : 'max_tokens';
@@ -55,11 +64,18 @@ async function callLLM(
   if (!singleAttempt && plainText && choice?.finish_reason === 'length'
     && !settings.modelParameters.maxTokens && largerBudget > budget) {
     signal?.throwIfAborted();
-    choice = await requestCompletion({ ...body, [tokenField]: largerBudget }, settings, signal);
+    try {
+      choice = await requestCompletion({ ...body, [tokenField]: largerBudget }, settings, signal);
+    } catch (error) {
+      // The model may cap output below the doubled budget. Report the real
+      // problem (truncation) rather than the rejected recovery request.
+      if (error instanceof BatchTooLargeError) throw incomplete('length');
+      throw error;
+    }
   }
   const finish = choice?.finish_reason;
   if ((plainText && finish !== 'stop') || (finish != null && finish !== 'stop')) {
-    throw new TapTranslateError('RESPONSE_MALFORMED', { detail: `incomplete response (finish_reason=${String(finish)})` });
+    throw incomplete(finish);
   }
   const message = choice?.message;
   const content = message?.content;
@@ -74,6 +90,13 @@ async function callLLM(
     }
   }
   throw new TapTranslateError('RESPONSE_MALFORMED', { detail: 'empty translation response' });
+}
+
+/** The request or its output exceeded a model limit; a smaller batch may succeed. */
+class BatchTooLargeError extends TapTranslateError {
+  constructor(code: TapTranslateErrorCode, detail: string) {
+    super(code, { detail });
+  }
 }
 
 interface CompletionChoice {
@@ -104,7 +127,10 @@ async function requestCompletion(
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
     const code = classifyHttpStatus(response.status, errText);
-    throw new TapTranslateError(code, { detail: `HTTP ${response.status}` });
+    // Keep the provider's reason; a bare status hides why a request was rejected.
+    const detail = httpErrorDetail(response.status, errText);
+    if (isRequestTooLarge(response.status, errText)) throw new BatchTooLargeError(code, detail);
+    throw new TapTranslateError(code, { detail });
   }
 
   try {
@@ -148,6 +174,12 @@ export async function translateTexts(
     content = await callLLM(texts, settings, signal, false, context);
   } catch (err) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    // Too much input or output for one JSON request: smaller halves may fit.
+    // Plain text already sends one text per request, so splitting cannot help.
+    if (err instanceof BatchTooLargeError && settings.modelParameters.responseFormat !== 'plain_text'
+      && canBisect(texts, depth, singleAttempt)) {
+      return bisect(texts, settings, signal, depth, context);
+    }
     // A fetch/body abort without our signal being cancelled is an upstream
     // interruption. Keep it retryable rather than cancelling the page session.
     if (isAbortError(err)) {
@@ -167,19 +199,30 @@ export async function translateTexts(
     if (!translations.some(text => text.trim())) throw new Error('empty translation response');
     return translations;
   } catch (error) {
-    // Cap bisect depth so a pathological parser cannot explode into O(n) serial
-    // LLM calls beyond a fixed budget (2^depth leaves).
-    const MAX_BISECT_DEPTH = 4;
-    if (singleAttempt || texts.length === 1 || depth >= MAX_BISECT_DEPTH) {
+    if (!canBisect(texts, depth, singleAttempt)) {
       throw new TapTranslateError('RESPONSE_MALFORMED', {
         detail: `unparseable translation response (${error instanceof Error ? error.message : 'unknown'})`,
         cause: error,
       });
     }
-    const mid = Math.ceil(texts.length / 2);
-    const left = await translateTexts(texts.slice(0, mid), settings, signal, depth + 1, false, context);
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const right = await translateTexts(texts.slice(mid), settings, signal, depth + 1, false, context);
-    return [...left, ...right];
+    return bisect(texts, settings, signal, depth, context);
   }
+}
+
+// Cap bisect depth so a pathological parser cannot explode into O(n) serial
+// LLM calls beyond a fixed budget (2^depth leaves).
+const MAX_BISECT_DEPTH = 4;
+
+function canBisect(texts: string[], depth: number, singleAttempt: boolean): boolean {
+  return !singleAttempt && texts.length > 1 && depth < MAX_BISECT_DEPTH;
+}
+
+async function bisect(
+  texts: string[], settings: Settings, signal: AbortSignal | undefined, depth: number, context: TranslateContext,
+): Promise<string[]> {
+  const mid = Math.ceil(texts.length / 2);
+  const left = await translateTexts(texts.slice(0, mid), settings, signal, depth + 1, false, context);
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  const right = await translateTexts(texts.slice(mid), settings, signal, depth + 1, false, context);
+  return [...left, ...right];
 }
