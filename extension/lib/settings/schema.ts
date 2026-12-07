@@ -12,7 +12,7 @@ import { defaultModelParameters, modelParametersSchema } from './model-parameter
 export const SUPPORTED_TARGET_LANGS = ['zh-CN', 'en', 'ru', 'es', 'fr'] as const;
 export const SUPPORTED_UI_LOCALES = ['en', 'zh-CN', 'zh-TW', 'ru', 'es', 'fr'] as const;
 export const SETTINGS_SCHEMA_VERSION = 7 as const;
-export const MAX_CONCURRENT_BATCHES = 8;
+export const MAX_CONCURRENT_BATCHES = 32;
 export const MAX_BATCH_SIZE = 20;
 export const DEFAULT_MODEL_SCHEDULING = { maxConcurrent: 3, batchSize: 6 } as const;
 export const modelSchedulingSchema = z.object({

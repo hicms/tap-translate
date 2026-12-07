@@ -243,7 +243,7 @@ test.describe('provider and model workbench', () => {
     await chooseModel(options, -1);
     await expect(options.locator('#apiBase input')).toHaveValue('https://api.minimax.cn/v1');
     await showServiceField(options, '#maxConcurrent input');
-    await options.locator('#maxConcurrent input').fill('9');
+    await options.locator('#maxConcurrent input').fill('33');
     await options.locator('#saveBtn').click();
     await expect(options.locator('#saveStatus')).toHaveClass(/is-error/);
     await expect(options.locator('#maxConcurrent input')).toBeFocused();
@@ -252,7 +252,7 @@ test.describe('provider and model workbench', () => {
     // Saving from another model still reveals and rejects the invalid draft.
     await options.locator('#saveBtn').click();
     await expect(options.locator('#saveStatus')).toHaveClass(/is-error/);
-    await expect(options.locator('#maxConcurrent input')).toHaveValue('9');
+    await expect(options.locator('#maxConcurrent input')).toHaveValue('33');
     await expect(options.locator('#maxConcurrent input')).toBeFocused();
     await chooseModel(options, 1);
     await showServiceField(options, '#resetModelBtn');
