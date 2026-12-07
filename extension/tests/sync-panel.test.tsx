@@ -130,6 +130,32 @@ describe('GitHub sync panel', () => {
     expect(signOutCloudSync).not.toHaveBeenCalled();
   });
 
+  it('lists the recent syncs with what moved, or says nothing has moved yet', async () => {
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1, history: [
+      { at: 1_700_000_000_000, changes: [
+        { op: 'upload', kind: 'provider', label: 'My API' }, { op: 'upload', kind: 'active' },
+        { op: 'download', kind: 'rule', label: 'a.com' }, { op: 'removeLocal', kind: 'rule', label: 'old.com' },
+      ], more: 3 },
+      { at: 1_699_000_000_000, changes: [{ op: 'removeCloud', kind: 'rule', label: 'b.com' }] },
+    ] });
+    const rows = [...container.querySelectorAll('#syncHistory li')].map(item => item.textContent ?? '');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('syncOpUpload: My API, syncKindActive');
+    expect(rows[0]).toContain('syncOpDownload: syncKindRule:a.com');
+    expect(rows[0]).toContain('syncOpRemoveLocal: syncKindRule:old.com');
+    expect(rows[0]).toContain('syncHistoryMore:3');
+    expect(rows[1]).toContain('syncOpRemoveCloud: syncKindRule:b.com');
+    expect(container.querySelector('#syncAutoHint')?.textContent).toBe('syncAutoHint');
+    act(() => root.unmount());
+    document.body.replaceChildren();
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1 });
+    expect(container.querySelector('#syncHistory')?.textContent).toContain('syncHistoryEmpty');
+    act(() => root.unmount());
+    document.body.replaceChildren();
+    await mount(off);
+    expect(container.querySelector('#syncHistory')).toBeNull();
+  });
+
   it('asks to sign in again after GitHub rejected the token instead of claiming success', async () => {
     await mount({ enabled: true, login: 'octo', failure: 'AUTH', lastSyncAt: 1 });
     expect(container.querySelector('#syncStatus')?.textContent).toContain('syncFailureAUTH');

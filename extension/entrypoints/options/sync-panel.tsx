@@ -4,13 +4,20 @@ import { Dialog } from '../../ui/dialog';
 import { useLocale, type Translate } from '../../ui/locale';
 import { BackupError } from '../../lib/backup/errors';
 import { getSettings } from '../../lib/settings/storage';
-import { cloudSyncStatus, reconcileCloudSync, signInCloudSync, signOutCloudSync, type CloudSyncStatus } from '../../lib/sync/cloud-sync';
+import {
+  cloudSyncStatus, reconcileCloudSync, signInCloudSync, signOutCloudSync,
+  type CloudSyncStatus, type SyncChange, type SyncOp,
+} from '../../lib/sync/cloud-sync';
 import { GitHubAuthError, startDeviceLogin, waitForDeviceToken, type DeviceLogin } from '../../lib/sync/github-auth';
 import { GITHUB_CLIENT_ID } from '../../lib/sync/github-client';
 import type { Settings } from '../../lib/types';
 import './sync.css';
 
 const GITHUB_AUTHORIZATIONS_URL = 'https://github.com/settings/applications';
+const OP_ORDER: SyncOp[] = ['upload', 'download', 'removeCloud', 'removeLocal'];
+const OP_LABELS: Record<SyncOp, string> = {
+  upload: 'syncOpUpload', download: 'syncOpDownload', removeCloud: 'syncOpRemoveCloud', removeLocal: 'syncOpRemoveLocal',
+};
 
 function errorText(error: unknown, t: Translate): string {
   if (error instanceof GitHubAuthError) return t(`syncError${error.code}`);
@@ -64,6 +71,9 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
 
   const signedIn = Boolean(status?.enabled);
   const needsSignIn = status !== null && (!signedIn || status.failure === 'AUTH' || status.failure === 'PERMISSION');
+  const history = status?.history ?? [];
+  const changeLabel = (change: SyncChange) => change.kind === 'active' ? t('syncKindActive')
+    : change.kind === 'rule' ? t('syncKindRule', [change.label ?? '']) : change.label ?? '';
   const lastSync = status?.lastSyncAt ? t('syncLastSync', [new Date(status.lastSyncAt).toLocaleString(locale)]) : t('syncNeverSynced');
 
   return <div className="data-block sync-panel" id="syncPanel" aria-busy={busy}>
@@ -73,8 +83,22 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
     {status ? <div role="status" aria-live="polite" id="syncStatus">
       <strong>{signedIn ? t('syncSignedInAs', [status.login ?? '']) : t('syncStatusOff')}</strong>
       {signedIn ? <p className="hint">{lastSync}</p> : null}
+      {signedIn ? <p className="hint" id="syncAutoHint">{t('syncAutoHint')}</p> : null}
       {status.failure ? <p className="sync-error">{t(`syncFailure${status.failure}`)}</p> : null}
     </div> : null}
+    {signedIn ? <section className="sync-history" id="syncHistory" aria-label={t('syncHistoryTitle')}>
+      <h4>{t('syncHistoryTitle')}</h4>
+      {history.length ? <ol>
+        {history.map((record, index) => <li key={`${record.at}-${index}`}>
+          <time dateTime={new Date(record.at).toISOString()}>{new Date(record.at).toLocaleString(locale)}</time>
+          {OP_ORDER.map(op => {
+            const changes = record.changes.filter(change => change.op === op);
+            return changes.length ? <p key={op}><strong>{t(OP_LABELS[op])}</strong>: {changes.map(changeLabel).join(', ')}</p> : null;
+          })}
+          {record.more ? <p className="hint">{t('syncHistoryMore', [String(record.more)])}</p> : null}
+        </li>)}
+      </ol> : <p className="hint">{t('syncHistoryEmpty')}</p>}
+    </section> : null}
     {error ? <p className="sync-error" role="alert" id="syncError">{error}</p> : null}
     {!GITHUB_CLIENT_ID ? <p className="sync-error" id="syncNotConfigured">{t('syncNotConfigured')}</p> : null}
     {login ? <div className="sync-form" id="syncDeviceCode">

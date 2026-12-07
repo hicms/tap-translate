@@ -205,6 +205,84 @@ describe('GitHub sync', () => {
     expect(gistNames(github)).toContain('tt.r.later.test');
   });
 
+  it('treats a 403 as passing while the token still works, and asks to sign in only after repeated refusals', async () => {
+    await startOnA();
+    // A save starts its own background sync; let it finish so the injected 403 hits the sync under test.
+    await saveSettings({ siteContentRules: [rule('example.com'), rule('limited.test')] });
+    await reconcileCloudSync();
+    expect(gistNames(github)).toContain('tt.r.limited.test');
+
+    github.failWith.push(403);
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).failure).toBe('FAILED');
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).failure).toBeUndefined();
+
+    for (const expected of ['FAILED', 'FAILED', 'AUTH']) {
+      github.failWith.push(403, 403);
+      await reconcileCloudSync();
+      expect((await cloudSyncStatus()).failure).toBe(expected);
+    }
+    const requests = github.calls.length;
+    await reconcileCloudSync();
+    expect(github.calls).toHaveLength(requests);
+  });
+
+  it('counts a 403 followed by a rejected token as a dead sign-in right away', async () => {
+    await startOnA();
+    await saveSettings({ siteContentRules: [rule('example.com'), rule('revoked.test')] });
+    await reconcileCloudSync();
+    github.failWith.push(403);
+    const real = github.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const response = await real(input, init);
+      if (response.status === 403) github.tokens.delete(a.token);
+      return response;
+    });
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).failure).toBe('AUTH');
+  });
+
+  it('records the last ten syncs that moved something, with what went each way', async () => {
+    await startOnA();
+    const first = (await cloudSyncStatus()).history!;
+    expect(first).toHaveLength(1);
+    const id = (await getSettings()).providers[0]!;
+    expect(first[0]!.changes).toEqual(expect.arrayContaining([
+      { op: 'upload', kind: 'provider', label: id.name },
+      { op: 'upload', kind: 'rule', label: 'example.com' },
+      { op: 'upload', kind: 'active' },
+    ]));
+
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).history).toHaveLength(1);
+
+    b.use();
+    await signInCloudSync(b.token);
+    expect((await cloudSyncStatus()).history![0]!.changes).toEqual(expect.arrayContaining([
+      { op: 'download', kind: 'rule', label: 'example.com' },
+    ]));
+
+    a.use();
+    await saveSettings({ siteContentRules: [] });
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).history![0]!.changes).toEqual([{ op: 'removeCloud', kind: 'rule', label: 'example.com' }]);
+    b.use();
+    await reconcileCloudSync();
+    expect((await cloudSyncStatus()).history![0]!.changes).toEqual([{ op: 'removeLocal', kind: 'rule', label: 'example.com' }]);
+
+    a.use();
+    for (let i = 0; i < 12; i += 1) {
+      await saveSettings({ siteContentRules: [rule(`n${i}.test`)] });
+      await reconcileCloudSync();
+    }
+    const history = (await cloudSyncStatus()).history!;
+    expect(history).toHaveLength(10);
+    expect(history[0]!.changes).toEqual(expect.arrayContaining([{ op: 'upload', kind: 'rule', label: 'n11.test' }]));
+    await signOutCloudSync();
+    expect((await cloudSyncStatus()).history).toBeUndefined();
+  });
+
   it('keeps saving locally when GitHub is unreachable and catches up on the next sync', async () => {
     await startOnA();
     github.failWith.push(500, 500);
