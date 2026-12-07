@@ -8,7 +8,7 @@ export const backupLabels: Record<string, string> = {
   apiBase: 'apiBaseUrl', connectionMode: 'connectionMode', apiKey: 'apiKey', model: 'model',
   targetLang: 'targetLanguage', uiLocale: 'uiLocale', siteContentRules: 'contentRules',
   builtinSiteProfiles: 'backupBuiltinRules', mode: 'translationMode', maxConcurrent: 'maxConcurrent',
-  batchSize: 'batchSize', customHeaders: 'customHeaders', siteRules: 'sectionSites',
+  batchSize: 'batchSize', maxUnitChars: 'maxUnitChars', customHeaders: 'customHeaders', siteRules: 'sectionSites',
   providers: 'translationServices', activeProviderId: 'defaultModel', modelParameters: 'modelParameters',
   onboarding: 'gistOnboarding', permissions: 'gistPermissions',
 };

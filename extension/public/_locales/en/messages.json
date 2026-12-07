@@ -237,6 +237,8 @@
   "batchSizeHint": {
     "message": "Default 6. Smaller batches return faster; larger batches save API calls but increase the risk of malformed JSON responses."
   },
+  "maxUnitChars": {"message": "Max Characters per Segment"},
+  "maxUnitCharsHint": {"message": "Default 8000 (200–50000). Segments longer than this are left untranslated. Raise it for pages with very long paragraphs; very long segments may be cut off by the model's output limit."},
   "providerPreset": {
     "message": "Provider preset"
   },

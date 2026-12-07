@@ -33,9 +33,10 @@ export const numericParameters = [
   'presencePenalty',
 ] as const;
 type NumericParameter = (typeof numericParameters)[number];
-export interface ModelDraft extends Omit<ProviderModel, 'parameters' | 'maxConcurrent' | 'batchSize'> {
+export interface ModelDraft extends Omit<ProviderModel, 'parameters' | 'maxConcurrent' | 'batchSize' | 'maxUnitChars'> {
   maxConcurrent: string;
   batchSize: string;
+  maxUnitChars: string;
   parameters: Omit<ModelParameters, NumericParameter | 'thinkingOverride'> & Record<NumericParameter, string>;
   customThinking: boolean;
   enabledBody: string;
@@ -92,6 +93,7 @@ export function modelDraft(model: ProviderModel): ModelDraft {
     ...model,
     maxConcurrent: String(model.maxConcurrent),
     batchSize: String(model.batchSize),
+    maxUnitChars: String(model.maxUnitChars),
     parameters: {
       ...parameters,
       temperature: String(parameters.temperature),
@@ -193,11 +195,11 @@ export function readModel(
       disabled: read('disabledBody'),
     };
   }
-  function number(field: NumericParameter | 'maxConcurrent' | 'batchSize'): number {
-    const raw = field === 'maxConcurrent' || field === 'batchSize' ? model[field] : model.parameters[field];
+  function number(field: NumericParameter | 'maxConcurrent' | 'batchSize' | 'maxUnitChars'): number {
+    const raw = field === 'maxConcurrent' || field === 'batchSize' || field === 'maxUnitChars' ? model[field] : model.parameters[field];
     if (field === 'maxTokens' && raw === '') return 0;
     const value = Number(raw);
-    const integer = field === 'maxTokens' || field === 'maxConcurrent' || field === 'batchSize';
+    const integer = field === 'maxTokens' || field === 'maxConcurrent' || field === 'batchSize' || field === 'maxUnitChars';
     const scaled = value * (integer ? 1 : 100);
     // Preserve the former number input's decimal grammar and step constraints
     // for every model draft, including editors currently unmounted.
@@ -221,6 +223,7 @@ export function readModel(
     name: model.name.trim(),
     maxConcurrent: number('maxConcurrent'),
     batchSize: number('batchSize'),
+    maxUnitChars: number('maxUnitChars'),
     parameters: {
       ...model.parameters,
       temperature: number('temperature'),

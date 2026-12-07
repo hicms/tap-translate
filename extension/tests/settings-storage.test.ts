@@ -93,7 +93,9 @@ describe('settings storage', () => {
     await saveSettings({ providers: [provider] });
     const selected = await getSettings();
     expect(await buildPublicSessionConfig(selected, 'example.com')).toMatchObject({ maxConcurrent: 1, batchSize: 2 });
-    await saveSettings({ maxConcurrent: 2, batchSize: 4 });
+    await saveSettings({ maxConcurrent: 2, batchSize: 4, maxUnitChars: 3000 });
+    expect((await getSettings()).maxUnitChars).toBe(3000);
+    expect(await buildPublicSessionConfig(await getSettings(), 'example.com')).toMatchObject({ maxUnitChars: 3000 });
     const patched = await getSettings();
     expect(patched.providers[0]!.models[0]).toMatchObject({ maxConcurrent: 5, batchSize: 12 });
     expect(patched.providers[0]!.models[1]).toMatchObject({ maxConcurrent: 2, batchSize: 4 });

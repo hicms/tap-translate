@@ -85,6 +85,8 @@
   "batchSize": {"message": "每批段落数"},
   "maxConcurrentHint": {"message": "默认 3。数值越高长页面完成越快，但更容易触发 API 限流或超时。"},
   "batchSizeHint": {"message": "默认 6。批次越小返回越快；批次越大越省 API 调用，但模型返回格式出错的概率也更高。"},
+  "maxUnitChars": {"message": "单段最大字符数"},
+  "maxUnitCharsHint": {"message": "默认 8000（200–50000）。超过该长度的段落不会被翻译。遇到超长段落的页面可以调大；段落过长时可能被模型输出长度截断。"},
   "providerPreset": {"message": "服务预设"},
   "presetLocalApi": {"message": "本地 API"},
   "presetLocalApiHint": {"message": "使用本机服务。地址通常以 /v1 结尾。一般可不填 API Key。"},

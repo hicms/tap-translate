@@ -12,12 +12,24 @@ import {
   isContentCandidate, isPreservedElement, refreshContentScope,
   siteContentRoot, siteContentSelector,
 } from './content-policy';
+import { UNIT_CHARS_LIMIT } from './limits';
 import { needsRichSlots } from './rich-policy';
 import { buildTagLayout } from './rich-layout';
 import { isVisibilityMutation } from '../visibility';
 import { READONLY_LEAF, readonlyLeaf, underReadonlyDone } from '../readonly-leaf';
 
 export { isA11yHidden, isOursElement } from '../dom-guards';
+
+/**
+ * Longest block sent as one unit. Blocks past it are usually a wrapper that owns
+ * other blocks, but dense prose (docs bullets) can legitimately run to thousands
+ * of characters; dropping those leaves large untranslated gaps.
+ */
+let maxUnitChars: number = UNIT_CHARS_LIMIT.default;
+
+export function setMaxUnitChars(value: number | undefined): void {
+  maxUnitChars = Number.isFinite(value) && value! >= UNIT_CHARS_LIMIT.min ? Math.floor(value!) : UNIT_CHARS_LIMIT.default;
+}
 
 const SPLIT_TEXT_HOST = 'p[aria-label], h1[aria-label], h2[aria-label], h3[aria-label], h4[aria-label], h5[aria-label], h6[aria-label]';
 
@@ -302,7 +314,7 @@ function isSupplementaryProseRegion(region: Element): boolean {
   )) {
     if (el.closest(NAV_CHROME)) continue;
     const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (t.length < 40 || !okText(t.length > 1500 ? t.slice(0, 1500) : t)) continue;
+    if (t.length < 40 || !okText(t.length > maxUnitChars ? t.slice(0, maxUnitChars) : t)) continue;
     hits++;
     if (hits >= 2) {
       collectCache?.suppProse.set(region, true);
@@ -416,7 +428,7 @@ export function okText(t: string): boolean {
   const s = t.replace(/\s+/g, ' ').trim();
   return (
     s.length >= 2 &&
-    s.length <= 1500 &&
+    s.length <= maxUnitChars &&
     !/^\d+([.,]\d+)?$/.test(s) &&
     !/^(https?|ftp):\/\//i.test(s) &&
     !/^[\d\s\p{P}]+$/u.test(s)
@@ -488,7 +500,7 @@ function hasTranslatableChild(el: Element): boolean {
     if (!(c instanceof HTMLElement)) continue;
     if (NO_TEXT.has(c.tagName) || isOursElement(c)) continue;
     const raw = (c.textContent || '').replace(/\s+/g, ' ').trim();
-    if (raw.length >= 2 && okText(raw.length > 1500 ? raw.slice(0, 1500) : raw)) return true;
+    if (raw.length >= 2 && okText(raw.length > maxUnitChars ? raw.slice(0, maxUnitChars) : raw)) return true;
   }
   return false;
 }

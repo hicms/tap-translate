@@ -38,6 +38,8 @@ export interface ProviderModel {
   parameters: ModelParameters;
   maxConcurrent: number;
   batchSize: number;
+  /** Longest single text block sent for translation; longer blocks are skipped. */
+  maxUnitChars: number;
 }
 
 /** Trusted-context provider configuration; credentials are stored separately. */
@@ -106,6 +108,7 @@ export interface Settings {
   /** Compatibility projection of the active model's scheduling settings. */
   maxConcurrent: number;
   batchSize: number;
+  maxUnitChars: number;
   customHeaders: Record<string, string>;
   /** Provider/model workbench. The active item mirrors the legacy fields above. */
   providers: ProviderConfig[];
@@ -135,6 +138,8 @@ export interface PublicSessionConfig {
   mode: TranslationMode;
   maxConcurrent: number;
   batchSize: number;
+  /** Absent in configs from older senders; the collector then uses its default. */
+  maxUnitChars?: number;
   /** Irreversible provider identity for cache keys. */
   providerFingerprint: string;
   disabled: boolean;

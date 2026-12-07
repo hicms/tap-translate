@@ -8,27 +8,30 @@ import type {
 } from '../types';
 import { PROMPT_VERSION } from '../provider/version';
 import { defaultModelParameters, modelParametersSchema } from './model-parameters';
+import { UNIT_CHARS_LIMIT } from '../collector/limits';
 
 export const SUPPORTED_TARGET_LANGS = ['zh-CN', 'en', 'ru', 'es', 'fr'] as const;
 export const SUPPORTED_UI_LOCALES = ['en', 'zh-CN', 'zh-TW', 'ru', 'es', 'fr'] as const;
 export const SETTINGS_SCHEMA_VERSION = 7 as const;
 export const MAX_CONCURRENT_BATCHES = 32;
 export const MAX_BATCH_SIZE = 20;
-export const DEFAULT_MODEL_SCHEDULING = { maxConcurrent: 3, batchSize: 6 } as const;
+export const DEFAULT_MODEL_SCHEDULING = { maxConcurrent: 3, batchSize: 6, maxUnitChars: UNIT_CHARS_LIMIT.default } as const;
 export const modelSchedulingSchema = z.object({
   maxConcurrent: z.coerce.number().int().min(1).max(MAX_CONCURRENT_BATCHES).default(DEFAULT_MODEL_SCHEDULING.maxConcurrent),
   batchSize: z.coerce.number().int().min(1).max(MAX_BATCH_SIZE).default(DEFAULT_MODEL_SCHEDULING.batchSize),
+  maxUnitChars: z.coerce.number().int().min(UNIT_CHARS_LIMIT.min).max(UNIT_CHARS_LIMIT.max).default(DEFAULT_MODEL_SCHEDULING.maxUnitChars),
 });
 
-function legacyModelScheduling(raw: { maxConcurrent?: unknown; batchSize?: unknown }) {
+function legacyModelScheduling(raw: { maxConcurrent?: unknown; batchSize?: unknown; maxUnitChars?: unknown }) {
   return {
     maxConcurrent: modelSchedulingSchema.shape.maxConcurrent.catch(DEFAULT_MODEL_SCHEDULING.maxConcurrent).parse(raw.maxConcurrent),
     batchSize: modelSchedulingSchema.shape.batchSize.catch(DEFAULT_MODEL_SCHEDULING.batchSize).parse(raw.batchSize),
+    maxUnitChars: modelSchedulingSchema.shape.maxUnitChars.catch(DEFAULT_MODEL_SCHEDULING.maxUnitChars).parse(raw.maxUnitChars),
   };
 }
 
 /** Fill only missing per-model values from a legacy global schedule. */
-export function migrateProviderScheduling(raw: unknown, schedule: { maxConcurrent: number; batchSize: number }): unknown {
+export function migrateProviderScheduling(raw: unknown, schedule: { maxConcurrent: number; batchSize: number; maxUnitChars: number }): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
   const provider = raw as Record<string, unknown>;
   if (!Array.isArray(provider.models)) return raw;
@@ -242,10 +245,11 @@ export function activeProviderFields(providers: ProviderConfig[], activeProvider
     modelParameters: model.parameters,
     maxConcurrent: model.maxConcurrent,
     batchSize: model.batchSize,
+    maxUnitChars: model.maxUnitChars,
   };
 }
 
-export function legacyProvider(raw: Pick<Settings, 'connectionMode' | 'apiBase' | 'apiKey' | 'model' | 'customHeaders'> & Partial<Pick<Settings, 'modelParameters' | 'maxConcurrent' | 'batchSize'>>): ProviderConfig {
+export function legacyProvider(raw: Pick<Settings, 'connectionMode' | 'apiBase' | 'apiKey' | 'model' | 'customHeaders'> & Partial<Pick<Settings, 'modelParameters' | 'maxConcurrent' | 'batchSize' | 'maxUnitChars'>>): ProviderConfig {
   let name = 'API';
   try { name = new URL(raw.apiBase).hostname; } catch { /* parseSettings validates URL */ }
   return {

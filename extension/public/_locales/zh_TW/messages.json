@@ -85,6 +85,8 @@
   "batchSize": {"message": "每批區段數"},
   "maxConcurrentHint": {"message": "預設為 3。較高的值可更快完成長頁面，但可能觸發 API 流量限制或逾時。"},
   "batchSizeHint": {"message": "預設為 6。較小批次回傳較快；較大批次可減少 API 呼叫，但增加 JSON 回應格式錯誤的風險。"},
+  "maxUnitChars": {"message": "單段最大字元數"},
+  "maxUnitCharsHint": {"message": "預設為 8000（200–50000）。超過此長度的段落不會被翻譯。遇到超長段落的頁面可調高；段落過長時可能被模型輸出長度截斷。"},
   "providerPreset": {"message": "服務提供者預設"},
   "presetLocalApi": {"message": "本機 API"},
   "presetLocalApiHint": {"message": "使用本機伺服器。基礎網址應以 /v1 結尾。通常不需要 API 金鑰。"},

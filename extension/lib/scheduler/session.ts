@@ -1,6 +1,6 @@
 import { installContentPolicy } from '../collector/content-policy';
 import type { PublicSessionConfig, TranslateStatus, TranslationPayload, TranslationUnit } from '../types';
-import { collectUnits, collectUnitsAsync, dedupeNestedRoots, revealContentRoot, mutationHasNewContent, mutationIndexDelta } from '../collector';
+import { collectUnits, collectUnitsAsync, setMaxUnitChars, dedupeNestedRoots, revealContentRoot, mutationHasNewContent, mutationIndexDelta } from '../collector';
 import { yieldToMain } from '../runtime/yield';
 import {
   renderBatch,
@@ -197,6 +197,7 @@ export class ContentSession {
     }
 
     installContentPolicy(document, this.config.siteContentRule, this.config.siteProfile);
+    setMaxUnitChars(this.config.maxUnitChars);
     try {
       this.batchAbort?.abort();
       this.batchAbort = new AbortController();

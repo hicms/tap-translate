@@ -150,6 +150,15 @@ export function ModelParametersEditor({
           value={model.parameters.responseFormat === 'plain_text' ? '1' : model.batchSize}
           onChange={(value) => onChange({ ...model, batchSize: value })}
         />
+        <Input
+          id="maxUnitChars"
+          type="number"
+          required
+          label={t('maxUnitChars')}
+          hint={t('maxUnitCharsHint')}
+          value={model.maxUnitChars}
+          onChange={(value) => onChange({ ...model, maxUnitChars: value })}
+        />
       </div>
       <div className="thinking-settings">
         <p className="hint" id="thinkingHint" aria-live="polite">

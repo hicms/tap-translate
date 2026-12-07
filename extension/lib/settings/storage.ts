@@ -213,7 +213,7 @@ export async function saveSettings(
   });
   const activeId = patch.activeProviderId ?? current.activeProviderId;
   // Onboarding and legacy consumers still save the active connection fields.
-  const connectionFields = ['apiBase', 'apiKey', 'connectionMode', 'customHeaders', 'model', 'modelParameters', 'maxConcurrent', 'batchSize'] as const;
+  const connectionFields = ['apiBase', 'apiKey', 'connectionMode', 'customHeaders', 'model', 'modelParameters', 'maxConcurrent', 'batchSize', 'maxUnitChars'] as const;
   const connectionChanged = connectionFields.some((key) => key in patch);
   if (!patch.providers && connectionChanged) {
     providers = providers.map((provider) => {
@@ -230,6 +230,7 @@ export async function saveSettings(
           ...('modelParameters' in patch ? { parameters: patch.modelParameters! } : {}),
           ...('maxConcurrent' in patch ? { maxConcurrent: patch.maxConcurrent! } : {}),
           ...('batchSize' in patch ? { batchSize: patch.batchSize! } : {}),
+          ...('maxUnitChars' in patch ? { maxUnitChars: patch.maxUnitChars! } : {}),
         } : model),
       };
     });
@@ -245,6 +246,7 @@ export async function saveSettings(
     || current.connectionMode !== merged.connectionMode
     || current.maxConcurrent !== merged.maxConcurrent
     || current.batchSize !== merged.batchSize
+    || current.maxUnitChars !== merged.maxUnitChars
     || current.uiLocale !== merged.uiLocale
     || JSON.stringify(current.builtinSiteProfiles) !== JSON.stringify(merged.builtinSiteProfiles)
     || JSON.stringify(current.siteContentRules) !== JSON.stringify(merged.siteContentRules)
@@ -274,6 +276,7 @@ export async function saveSettings(
     syncPatch.model = next.model;
     syncPatch.maxConcurrent = next.maxConcurrent;
     syncPatch.batchSize = next.batchSize;
+    syncPatch.maxUnitChars = next.maxUnitChars;
   }
 
   if ('builtinSiteProfiles' in patch) {

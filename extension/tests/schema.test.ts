@@ -60,6 +60,9 @@ describe('parseSettings', () => {
     const s = parseSettings({ maxConcurrent: '5', batchSize: 0 });
     expect(s.maxConcurrent).toBe(5);
     expect(s.batchSize).toBe(6); // 0 fails min(1) → catch default
+    expect(s.maxUnitChars).toBe(8000);
+    expect(parseSettings({ maxUnitChars: '12000' }).maxUnitChars).toBe(12000);
+    expect(parseSettings({ maxUnitChars: 50 }).maxUnitChars).toBe(8000);
     expect(s.mode).toBe('bilingual');
     expect(Array.isArray(s.siteRules)).toBe(true);
     expect(s.schemaVersion).toBe(SETTINGS_SCHEMA_VERSION);

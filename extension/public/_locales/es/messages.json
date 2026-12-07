@@ -85,6 +85,8 @@
   "batchSize": {"message": "Segmentos por lote"},
   "maxConcurrentHint": {"message": "El valor predeterminado es 3. Los valores mayores terminan antes las páginas largas, pero pueden provocar límites de tasa o tiempos de espera de la API."},
   "batchSizeHint": {"message": "El valor predeterminado es 6. Los lotes pequeños responden antes; los grandes ahorran llamadas a la API, pero aumentan el riesgo de respuestas JSON malformadas."},
+  "maxUnitChars": {"message": "Máx. de caracteres por segmento"},
+  "maxUnitCharsHint": {"message": "Valor predeterminado 8000 (200–50000). Los segmentos más largos no se traducen. Aumentalo para páginas con párrafos muy largos; un segmento demasiado largo puede cortarse por el límite de salida del modelo."},
   "providerPreset": {"message": "Preajuste de proveedor"},
   "presetLocalApi": {"message": "API local"},
   "presetLocalApiHint": {"message": "Usa tu servidor local. La URL base debe terminar en /v1. La clave de API normalmente es opcional."},

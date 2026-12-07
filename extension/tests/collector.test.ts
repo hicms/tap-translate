@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { collectUnits, collectUnitsAsync, collectVisibleTextNodes, dedupeNestedRoots, mutationHasNewContent, mutationIndexDelta } from '../lib/collector';
+import { okText, setMaxUnitChars, collectUnits, collectUnitsAsync, collectVisibleTextNodes, dedupeNestedRoots, mutationHasNewContent, mutationIndexDelta } from '../lib/collector';
 import { DONE } from '../lib/dom-const';
 
 afterEach(() => {
@@ -18,6 +18,35 @@ it('keeps incremental editor fragments owned by their complete read-only leaf', 
     expect(units[0].el).toBe(leaf);
     expect(units[0].rich?.slots).toEqual(['Senior Product Designer']);
   } finally { Element.prototype.getBoundingClientRect = realRect; }
+});
+
+describe('long blocks', () => {
+  it('accepts dense prose past 1500 characters but still rejects wrapper-sized text', () => {
+    expect(okText('word '.repeat(1200))).toBe(true);
+    expect(okText('word '.repeat(2000))).toBe(false);
+  });
+
+  it('follows the configured limit and falls back to the default for invalid values', () => {
+    try {
+      setMaxUnitChars(500);
+      expect(okText('word '.repeat(90))).toBe(true);
+      expect(okText('word '.repeat(110))).toBe(false);
+      setMaxUnitChars(undefined);
+      expect(okText('word '.repeat(1200))).toBe(true);
+    } finally { setMaxUnitChars(undefined); }
+  });
+
+  it('collects a long list item with inline code as one unit', () => {
+    const long = 'Every product quantizes its activation and accumulates in FP32; '.repeat(80);
+    document.body.innerHTML = `<main><ul><li id="long">${long}<code>ggml_bridge_vec.cuh</code> keeps the bits.</li></ul></main>`;
+    const realRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = () => ({ width: 600, height: 24, top: 0, bottom: 24, left: 0, right: 600, x: 0, y: 0, toJSON() {} });
+    try {
+      const units = collectUnits();
+      expect(long.length).toBeGreaterThan(1500);
+      expect(units.some(unit => unit.el.id === 'long')).toBe(true);
+    } finally { Element.prototype.getBoundingClientRect = realRect; }
+  });
 });
 
 describe('collectUnits nested dedup', () => {

@@ -24,6 +24,7 @@ const IMPORTABLE_FIELDS = [
   'mode',
   'maxConcurrent',
   'batchSize',
+  'maxUnitChars',
   'activeProviderId',
 ] as const;
 
@@ -75,8 +76,8 @@ export function prepareSettingsImport(raw: unknown): Partial<Settings> {
   if (patch.mode !== undefined && patch.mode !== 'bilingual' && patch.mode !== 'replace') {
     throw new TypeError('mode must be bilingual or replace');
   }
-  const schedule = modelSchedulingSchema.parse({ maxConcurrent: data.maxConcurrent, batchSize: data.batchSize });
-  for (const field of ['maxConcurrent', 'batchSize'] as const) {
+  const schedule = modelSchedulingSchema.parse({ maxConcurrent: data.maxConcurrent, batchSize: data.batchSize, maxUnitChars: data.maxUnitChars });
+  for (const field of ['maxConcurrent', 'batchSize', 'maxUnitChars'] as const) {
     if (patch[field] !== undefined) patch[field] = schedule[field];
   }
   if (data.customHeaders !== undefined) patch.customHeaders = normalizeCustomHeaders(data.customHeaders);
