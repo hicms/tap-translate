@@ -100,6 +100,11 @@ export class SyncGist {
     return items;
   }
 
+  /** Deletes the gist for good; callers treat BackupError('NOT_FOUND') as already gone. */
+  async remove(id: string): Promise<void> {
+    await this.request('DELETE', `/gists/${idSchema.parse(id)}`);
+  }
+
   async update(id: string, writes: Map<string, unknown>, removes: string[]): Promise<void> {
     const files: Record<string, { content: string } | null> = {};
     for (const [name, value] of writes) files[await fileName(name)] = { content: canonical({ n: name, v: value }) };

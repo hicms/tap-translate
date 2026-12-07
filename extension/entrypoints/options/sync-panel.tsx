@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
+import { Dialog } from '../../ui/dialog';
 import { useLocale, type Translate } from '../../ui/locale';
 import { BackupError } from '../../lib/backup/errors';
 import { getSettings } from '../../lib/settings/storage';
@@ -8,6 +9,8 @@ import { GitHubAuthError, startDeviceLogin, waitForDeviceToken, type DeviceLogin
 import { GITHUB_CLIENT_ID } from '../../lib/sync/github-client';
 import type { Settings } from '../../lib/types';
 import './sync.css';
+
+const GITHUB_AUTHORIZATIONS_URL = 'https://github.com/settings/applications';
 
 function errorText(error: unknown, t: Translate): string {
   if (error instanceof GitHubAuthError) return t(`syncError${error.code}`);
@@ -25,6 +28,7 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
   const [login, setLogin] = useState<DeviceLogin | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const running = useRef(false);
   const abort = useRef<AbortController | null>(null);
   const blocked = disabled || dirty || busy;
@@ -88,9 +92,28 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
         <Button id="syncNowBtn" label={t('syncNow')} isDisabled={blocked || status?.failure === 'AUTH'}
           onClick={() => run(reconcileCloudSync, 'syncDone')} />
         <Button id="syncSignOutBtn" variant="ghost" label={t('syncSignOut')} isDisabled={blocked}
-          onClick={() => run(signOutCloudSync, 'syncDisabled')} />
+          onClick={() => setSignOutOpen(true)} />
       </> : null}
     </div>
-    {signedIn && !login ? <p className="hint">{t('syncSignOutHint')}</p> : null}
+    <Dialog id="syncSignOutDialog" title={t('syncSignOutTitle')} open={signOutOpen} onClose={() => { if (!busy) setSignOutOpen(false); }}>
+      <p>{t('syncSignOutIntro')}</p>
+      <div className="sync-choice">
+        <Button id="syncSignOutKeepBtn" variant="primary" label={t('syncSignOutKeep')} isDisabled={blocked}
+          onClick={() => { setSignOutOpen(false); run(() => signOutCloudSync(), 'syncDisabled'); }} />
+        <p className="hint">{t('syncSignOutKeepHint')}</p>
+      </div>
+      <div className="sync-choice">
+        <Button id="syncSignOutDeleteBtn" label={t('syncSignOutDelete')} isDisabled={blocked}
+          onClick={() => { setSignOutOpen(false); run(() => signOutCloudSync({ deleteCloud: true }), 'syncDisabledDeleted'); }} />
+        <p className="hint">{t('syncSignOutDeleteHint')}</p>
+      </div>
+      <div className="sync-choice">
+        <a id="syncRevokeLink" href={GITHUB_AUTHORIZATIONS_URL} target="_blank" rel="noreferrer noopener">{t('syncRevokeLink')}</a>
+        <p className="hint">{t('syncRevokeHint')}</p>
+      </div>
+      <div className="actions">
+        <Button id="syncSignOutCancelBtn" label={t('cancel')} onClick={() => setSignOutOpen(false)} />
+      </div>
+    </Dialog>
   </div>;
 }

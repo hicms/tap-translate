@@ -185,9 +185,22 @@ export async function signInCloudSync(token: string): Promise<void> {
   });
 }
 
-/** Forgets the token on this device; the gist and this device's settings stay as they are. */
-export function signOutCloudSync(): Promise<void> {
+async function deleteCloudGist(state: CloudSyncState): Promise<void> {
+  if (!state.token) return;
+  const store = new SyncGist(state.token);
+  const id = state.gistId ?? await store.find();
+  if (!id) return;
+  try { await store.remove(id); }
+  catch (error) { if (!(error instanceof BackupError && error.code === 'NOT_FOUND')) throw error; }
+}
+
+/**
+ * Forgets the token on this device; this device's settings always stay as they are.
+ * The cloud gist stays too unless deleteCloud is set; if deleting fails the device stays signed in so the user can retry.
+ */
+export function signOutCloudSync({ deleteCloud = false }: { deleteCloud?: boolean } = {}): Promise<void> {
   return withSyncLock(async () => {
+    if (deleteCloud) await deleteCloudGist(await readState());
     await writeState({ enabled: false, base: {} });
     await scheduleCloudSync();
   });

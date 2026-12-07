@@ -4,3 +4,4 @@
 .sync-panel .actions-inline { flex-wrap: wrap; }
 .sync-error { color: var(--color-text-red); overflow-wrap: anywhere; }
 .sync-code { font-family: ui-monospace, monospace; font-size: 1.25em; letter-spacing: 0.1em; user-select: all; }
+.sync-choice { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }

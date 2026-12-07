@@ -230,6 +230,17 @@ describe('GitHub sync', () => {
     expect((await chrome.storage.local.get(null))['tapTranslateCloudSync']).toEqual({ enabled: false, base: {} });
   });
 
+  it('can delete the cloud gist on sign out and stays signed in when deleting fails', async () => {
+    await startOnA();
+    github.failWith.push(500);
+    await expect(signOutCloudSync({ deleteCloud: true })).rejects.toThrow();
+    expect((await cloudSyncStatus()).enabled).toBe(true);
+    expect(github.gists.size).toBe(1);
+    await signOutCloudSync({ deleteCloud: true });
+    expect((await cloudSyncStatus()).enabled).toBe(false);
+    expect(github.gists.size).toBe(0);
+  });
+
   it('schedules a five minute alarm once and repairs it after a browser restart', async () => {
     await startOnA();
     expect(a.alarms.get(SYNC_ALARM)).toEqual({ periodInMinutes: 5 });

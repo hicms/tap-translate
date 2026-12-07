@@ -11,6 +11,9 @@ const config = vi.hoisted(() => ({ id: 'client' }));
 vi.mock('../lib/sync/github-client', () => ({ get GITHUB_CLIENT_ID() { return config.id; } }));
 vi.mock('../lib/i18n', () => ({ getUiMessage: (key: string, subs?: unknown[]) => (subs?.length ? `${key}:${subs.join(',')}` : key) }));
 vi.mock('../lib/settings/storage', () => ({ getSettings: vi.fn(async () => (await import('../lib/settings/schema')).createDefaultSettings()) }));
+vi.mock('../ui/dialog', () => ({
+  Dialog: ({ id, open, children }: { id: string; open: boolean; children: React.ReactNode }) => (open ? <div id={id}>{children}</div> : null),
+}));
 vi.mock('../lib/sync/cloud-sync', () => ({
   cloudSyncStatus: vi.fn(), signInCloudSync: vi.fn(), signOutCloudSync: vi.fn(), reconcileCloudSync: vi.fn(),
 }));
@@ -34,7 +37,7 @@ async function mount(status: CloudSyncStatus, dirty = false) {
   root = createRoot(container);
   await act(async () => root.render(<SyncPanel dirty={dirty} disabled={false} onSynced={onSynced} report={report} />));
 }
-const button = (id: string) => container.querySelector<HTMLButtonElement>(`#${id}`)!;
+const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!;
 const text = () => container.textContent ?? '';
 
 beforeEach(() => {
@@ -104,7 +107,27 @@ describe('GitHub sync panel', () => {
     expect(reconcileCloudSync).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith('syncDone');
     await act(async () => button('syncSignOutBtn').click());
+    expect(signOutCloudSync).not.toHaveBeenCalled();
+    await act(async () => button('syncSignOutKeepBtn').click());
     expect(signOutCloudSync).toHaveBeenCalledTimes(1);
+    expect(signOutCloudSync).toHaveBeenCalledWith();
+  });
+
+  it('offers to delete the cloud data on sign out, and links to the GitHub authorizations page', async () => {
+    vi.mocked(signOutCloudSync).mockResolvedValue();
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1 });
+    await act(async () => button('syncSignOutBtn').click());
+    expect(document.querySelector<HTMLAnchorElement>('#syncRevokeLink')!.href).toBe('https://github.com/settings/applications');
+    await act(async () => button('syncSignOutDeleteBtn').click());
+    expect(signOutCloudSync).toHaveBeenCalledWith({ deleteCloud: true });
+    expect(report).toHaveBeenCalledWith('syncDisabledDeleted');
+  });
+
+  it('closes the sign-out dialog without signing out when cancelled', async () => {
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1 });
+    await act(async () => button('syncSignOutBtn').click());
+    await act(async () => button('syncSignOutCancelBtn').click());
+    expect(signOutCloudSync).not.toHaveBeenCalled();
   });
 
   it('asks to sign in again after GitHub rejected the token instead of claiming success', async () => {
