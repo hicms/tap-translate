@@ -48,10 +48,6 @@ h3 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 24px;
 }
-.ui-control {
-  min-width: 0;
-  width: 100%;
-}
 /* The shell is the positioning parent (Astryx gives it position: relative),
    and the control keeps its end for the clear button, so the reveal button
    is placed over the shell's own inline padding. */

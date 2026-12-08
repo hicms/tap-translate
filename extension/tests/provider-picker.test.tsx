@@ -46,7 +46,7 @@ describe('component provider choices', () => {
   it('blocks every radio while the owning form transaction is busy', () => {
     const { container, select } = mount(true);
     const controls = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
-    expect(controls.every((control) => control.disabled)).toBe(true);
+    expect(controls.every((control) => control.getAttribute('aria-disabled') === 'true')).toBe(true);
     act(() => controls.forEach((control) => control.click()));
     expect(select).not.toHaveBeenCalled();
   });

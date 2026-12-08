@@ -88,14 +88,14 @@ describe('GitHub sync panel', () => {
     config.id = '';
     await mount(off);
     expect(container.querySelector('#syncNotConfigured')?.textContent).toBe('syncNotConfigured');
-    expect(button('syncSignInBtn').disabled).toBe(true);
+    expect(button('syncSignInBtn').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('does not change sync while the form has unsaved edits', async () => {
     await mount({ enabled: true, login: 'octo', lastSyncAt: 1 }, true);
     expect(text()).toContain('backupUnsaved');
-    expect(button('syncNowBtn').disabled).toBe(true);
-    expect(button('syncSignOutBtn').disabled).toBe(true);
+    expect(button('syncNowBtn').getAttribute('aria-disabled')).toBe('true');
+    expect(button('syncSignOutBtn').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('syncs now and signs out while signed in', async () => {
@@ -160,6 +160,6 @@ describe('GitHub sync panel', () => {
     await mount({ enabled: true, login: 'octo', failure: 'AUTH', lastSyncAt: 1 });
     expect(container.querySelector('#syncStatus')?.textContent).toContain('syncFailureAUTH');
     expect(button('syncSignInBtn').textContent).toContain('syncSignInAgain');
-    expect(button('syncNowBtn').disabled).toBe(true);
+    expect(button('syncNowBtn').getAttribute('aria-disabled')).toBe('true');
   });
 });

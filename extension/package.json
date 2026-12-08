@@ -45,8 +45,8 @@
     "wxt": "^0.19.13"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.6.5",
-    "@astryxdesign/theme-neutral": "0.6.5",
+    "@astryxdesign/core": "0.7.18",
+    "@astryxdesign/theme-neutral": "0.7.18",
     "@stylexjs/stylex": "0.19.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

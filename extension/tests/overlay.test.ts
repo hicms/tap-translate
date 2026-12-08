@@ -107,7 +107,7 @@ describe('selection overlay', () => {
     expect(document.documentElement.getAttributeNames().map(name => [name, document.documentElement.getAttribute(name)])).toEqual(attrs);
     expect(document.head.querySelector('[data-astryx-theme]')).toBeNull();
     showError('source', 'failed', labels);
-    expect(shadow.querySelector<HTMLButtonElement>('.dr-btn')!.disabled).toBe(true);
+    expect(shadow.querySelector<HTMLButtonElement>('.dr-btn')!.getAttribute('aria-disabled')).toBe('true');
     vi.advanceTimersByTime(1);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(document.getElementById('tap-translate-overlay-host')).toBeNull();

@@ -76,7 +76,7 @@ export function Input({
   ...props
 }: LabelProps &
   ValueProps &
-  Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size' | 'type'> & {
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size' | 'type' | 'autoCapitalize'> & {
     type?: 'text' | 'password' | 'email' | 'url' | 'number' | 'search';
     /** Adds a button that switches a password field between masked and visible. */
     revealable?: boolean;
@@ -108,7 +108,7 @@ export function Input({
     if (button.parentElement !== shell) shell.append(button);
   }, [revealable]);
   return (
-    <div className={`field${revealable ? ' field-revealable' : ''}`} id={id} ref={fieldRef}>
+    <div className={`field${revealable ? ' field-revealable' : ''}${className ? ` ${className}` : ''}`} id={id} ref={fieldRef}>
       <TextInput
         {...props}
         label={label}
@@ -127,7 +127,6 @@ export function Input({
         hasAutoFocus={autoFocus}
         status={error || props['aria-invalid'] ? { type: 'error', message: error } : undefined}
         statusVariant="detached"
-        className={`ui-control ${className ?? ''}`}
         onChange={onChange}
       />
       {hint ? <p className="hint">{hint}</p> : null}
@@ -159,13 +158,14 @@ export function Select({
   error,
   hideLabel,
   disabled,
+  className,
   ...props
 }: LabelProps &
   Omit<SelectorProps<SelectorOptionType>, 'label' | 'hasClear' | 'value' | 'onChange'> &
-  ValueProps & { disabled?: boolean }) {
+  ValueProps & { disabled?: boolean; className?: string }) {
   const locked = useContext(FormDisabled);
   return (
-    <div className="field">
+    <div className={`field${className ? ` ${className}` : ''}`}>
       {/* Astryx 0.6.5 disables the trigger but leaves an already open surface.
         Reset its private open state when a transaction locks the field. */}
       <Selector
@@ -179,7 +179,6 @@ export function Select({
         presentation={selectPresentation()}
         status={error || props['aria-invalid'] ? { type: 'error', message: error } : undefined}
         statusVariant="detached"
-        className={`ui-control ${props.className ?? ''}`}
       />
       {hint ? <p className="hint">{hint}</p> : null}
     </div>
@@ -201,7 +200,7 @@ export function Textarea({
   className,
   onChange,
   ...props
-}: LabelProps & ValueProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'>) {
+}: LabelProps & ValueProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'autoCapitalize'>) {
   const locked = useContext(FormDisabled);
   const limit = useCallback(
     (element: HTMLTextAreaElement | null) => {
@@ -212,7 +211,7 @@ export function Textarea({
     [maxLength],
   );
   return (
-    <div className="field" id={id}>
+    <div className={`field${className ? ` ${className}` : ''}`} id={id}>
       <TextArea
         {...props}
         ref={limit}
@@ -228,7 +227,6 @@ export function Textarea({
         hasSpellCheck={spellCheck === undefined ? true : spellCheck === true || spellCheck === 'true'}
         status={error || props['aria-invalid'] ? { type: 'error', message: error } : undefined}
         statusVariant="detached"
-        className={`ui-control ${className ?? ''}`}
         onChange={onChange}
       />
       {hint ? <p className="hint">{hint}</p> : null}
