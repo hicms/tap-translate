@@ -69,7 +69,7 @@ test('Firefox production UI uses bottom sheets when the anchor feature probe is 
   }
 });
 
-test('Astryx production theme retains neutral colors and buttons without CSS scope support', async () => {
+test('Astryx production theme retains yunyi colors and buttons without CSS scope support', async () => {
   const browser = await firefox.launch({
     headless: true,
     firefoxUserPrefs: { 'layout.css.at-scope.enabled': false },
@@ -82,17 +82,17 @@ test('Astryx production theme retains neutral colors and buttons without CSS sco
     expect(css).not.toContain('@scope');
     const button = renderToStaticMarkup(createElement(Button, { label: 'Save', variant: 'primary' }));
     await page.setContent(
-      `<div data-astryx-theme="neutral"><div id="panel" style="background:var(--color-background-surface);color:var(--color-accent)">${button}</div></div>`,
+      `<div data-astryx-theme="yunyi"><div id="panel" style="background:var(--color-background-surface);color:var(--color-accent)">${button}</div></div>`,
     );
     await page.addStyleTag({ content: css });
     await page.emulateMedia({ colorScheme: 'light' });
     expect(await page.evaluate(() => 'CSSScopeRule' in window)).toBe(false);
     const panel = page.locator('#panel');
-    await expect(panel).toHaveCSS('color', 'rgb(27, 27, 27)');
+    await expect(panel).toHaveCSS('color', 'rgb(0, 127, 25)');
     await expect(panel).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(page.getByRole('button')).toHaveCSS('background-color', 'rgb(27, 27, 27)');
+    await expect(page.getByRole('button')).toHaveCSS('background-color', 'rgb(0, 127, 25)');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(panel).toHaveCSS('color', 'rgb(241, 241, 241)');
+    await expect(panel).toHaveCSS('color', 'rgb(46, 230, 92)');
     await expect(panel).toHaveCSS('background-color', 'rgb(38, 38, 38)');
   } finally {
     await browser.close();

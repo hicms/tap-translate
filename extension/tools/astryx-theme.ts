@@ -1,14 +1,14 @@
 import type { Plugin } from 'postcss';
 
 /**
- * Astryx's prebuilt neutral theme uses @scope (Firefox 146+), while the
- * extension supports Firefox 140. We have one theme per page/shadow root and
- * no differently themed subtrees, so ordinary descendant selectors preserve
- * the theme boundary without requiring @scope or a runtime polyfill.
- * This deliberately handles only the pinned neutral theme, not general scopes.
+ * The built yunyi theme uses @scope (Firefox 146+), while the extension
+ * supports Firefox 140. We have one theme per page/shadow root and no
+ * differently themed subtrees, so ordinary descendant selectors preserve the
+ * theme boundary without requiring @scope or a runtime polyfill.
+ * This deliberately handles only the pinned yunyi theme, not general scopes.
  */
 export function astryxThemeCompatibility(): Plugin {
-  const theme = '[data-astryx-theme="neutral"]';
+  const theme = '[data-astryx-theme="yunyi"]';
   return {
     postcssPlugin: 'tap-translate-astryx-theme',
     AtRule: {

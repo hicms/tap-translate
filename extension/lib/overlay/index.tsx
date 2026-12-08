@@ -2,10 +2,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { ThemeContext } from '@astryxdesign/core/theme';
-import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+import { yunyiTheme } from '../../ui/theme/yunyi/yunyi';
 import resetCSS from '@astryxdesign/core/reset.css?inline';
 import componentCSS from '@astryxdesign/core/astryx.css?inline';
-import themeCSS from '@astryxdesign/theme-neutral/theme.css?inline';
+import themeCSS from '../../ui/theme/yunyi/yunyi.css?inline';
 import overlayCSS from './style.css?inline';
 
 export interface OverlayLabels {
@@ -30,7 +30,7 @@ const OUTSIDE_GRACE_MS = 400;
 // Shadow roots have no :root. Keep token defaults and every reset/component
 // rule inside the shadow tree; no stylesheet or theme attribute touches the page.
 const css = [resetCSS, componentCSS, themeCSS].join('\n').replaceAll(':root', ':host') + '\n' + overlayCSS;
-const theme = { theme: neutralTheme, mode: 'system' as const };
+const theme = { theme: yunyiTheme, mode: 'system' as const };
 let mounted: OverlayMount | null = null;
 let listenerTimer: ReturnType<typeof setTimeout> | undefined;
 let ignoreOutsideUntil = 0;
@@ -39,7 +39,7 @@ function Panel({ original, text, state, labels }: OverlayView) {
   return (
     <ThemeContext value={theme}>
       <style>{css}</style>
-      <div data-astryx-theme="neutral" className="dr-theme">
+      <div data-astryx-theme="yunyi" className="dr-theme">
         <div
           className="dr-panel"
           role="dialog"

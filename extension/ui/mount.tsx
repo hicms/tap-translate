@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { Theme } from '@astryxdesign/core/theme';
-import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+import { yunyiTheme } from './theme/yunyi/yunyi';
 import type { ReactNode } from 'react';
 import { ensureCatalogs } from '../lib/i18n';
 import { getSettings } from '../lib/settings/storage';
@@ -12,7 +12,7 @@ export async function mountPage(render: (settings: Settings) => ReactNode): Prom
   try {
     const [, settings] = await Promise.all([ensureCatalogs(), getSettings()]);
     root.render(
-      <Theme theme={neutralTheme} mode="system">
+      <Theme theme={yunyiTheme} mode="system">
         {render(settings)}
       </Theme>,
     );
