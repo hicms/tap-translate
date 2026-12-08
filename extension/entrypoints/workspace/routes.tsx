@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import { matchPath } from 'react-router-dom';
 import type { WorkspaceKey } from '../../lib/workspace/messages';
 import type { GlyphName } from './components/glyph';
 
@@ -22,6 +23,13 @@ export interface LibraryPage extends PageBase {
 
 export type WorkspacePage = ModePage | LibraryPage;
 
+/** A page reached from another page, not from the navigation; `parent` is the navigation entry that stays selected. */
+export interface DetailPage {
+  path: string;
+  parent: string;
+  Page: ComponentType;
+}
+
 // Pages are added here as each one ships, so the navigation never lists a dead entry.
 export const WORKSPACE_PAGES: WorkspacePage[] = [
   {
@@ -30,6 +38,20 @@ export const WORKSPACE_PAGES: WorkspacePage[] = [
     labelKey: 'navText',
     illustration: 'tab-text',
     Page: lazy(() => import('./pages/text')),
+  },
+  {
+    group: 'translate',
+    path: '/doc',
+    labelKey: 'navDoc',
+    illustration: 'tab-doc',
+    Page: lazy(() => import('./pages/document')),
+  },
+  {
+    group: 'translate',
+    path: '/subtitle',
+    labelKey: 'navSubtitle',
+    illustration: 'tab-subtitle',
+    Page: lazy(() => import('./pages/subtitle')),
   },
   {
     group: 'library',
@@ -60,3 +82,14 @@ export const WORKSPACE_PAGES: WorkspacePage[] = [
     Page: lazy(() => import('./pages/styles')),
   },
 ];
+
+export const DETAIL_PAGES: DetailPage[] = [
+  { path: '/read/:id', parent: '/doc', Page: lazy(() => import('./pages/reader')) },
+];
+
+/** The navigation entry a location belongs to. */
+export function navigationPath(pathname: string): string | null {
+  const own = WORKSPACE_PAGES.find((page) => pathname.startsWith(page.path));
+  if (own) return own.path;
+  return DETAIL_PAGES.find((page) => matchPath(page.path, pathname))?.parent ?? null;
+}

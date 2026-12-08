@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { FileInput } from '@astryxdesign/core/FileInput';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Spinner } from '@astryxdesign/core/Spinner';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import {
+  DocParseError, docExtOf, isSubtitleExt, MAX_DOC_BYTES, MAX_PARAGRAPHS, MAX_SUBTITLE_BYTES,
+  type DocParseErrorCode, type ParsedDocument,
+} from '../../../lib/workspace/doc-model';
+import { parseDocument } from '../../../lib/workspace/doc-parse';
+import type { DocRecord } from '../../../lib/workspace/docs';
+import { detectLang } from '../../../lib/workspace/languages';
+import type { WorkspaceKey } from '../../../lib/workspace/messages';
+import { useWorkspaceText } from '../use-text';
+import { DocOptions } from './doc-options';
+import { useDocActions } from './doc-actions';
+import { otherLanguage, useDocOptions } from './use-doc-options';
+
+export type UploadKind = 'doc' | 'subtitle';
+
+// Both pages accept every supported type, so a file on the wrong page gets a hint about the right one.
+const ACCEPT = '.txt,.md,.markdown,.html,.htm,.docx,.srt,.vtt';
+const LIMIT_BYTES: Record<UploadKind, number> = { doc: MAX_DOC_BYTES, subtitle: MAX_SUBTITLE_BYTES };
+const ERROR_KEY: Record<DocParseErrorCode, WorkspaceKey> = {
+  unsupported: 'docErrUnsupported',
+  tooLarge: 'docErrTooLarge',
+  empty: 'docErrEmpty',
+  tooLong: 'docErrTooLong',
+  broken: 'docErrBroken',
+};
+
+interface Props {
+  kind: UploadKind;
+  isDisabled?: boolean;
+  onStarted: (doc: DocRecord) => void;
+}
+
+interface Picked {
+  file: File;
+  parsed: ParsedDocument;
+}
+
+/** Choose a file, check it, pick the options and start it; the file is read in the page and never leaves the browser until the model sees its text. */
+export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
+  const t = useWorkspaceText();
+  const actions = useDocActions();
+  const options = useDocOptions();
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const limitMb = LIMIT_BYTES[kind] / (1024 * 1024);
+
+  const describe = (code: DocParseErrorCode) => t(ERROR_KEY[code], [code === 'tooLong' ? MAX_PARAGRAPHS : limitMb]);
+
+  const choose = async (value: File | File[] | null) => {
+    const file = Array.isArray(value) ? value[0] ?? null : value;
+    setProblem(null);
+    setPicked(null);
+    if (!file) return;
+    const ext = docExtOf(file.name);
+    if (!ext) return setProblem(describe('unsupported'));
+    if (kind === 'doc' && isSubtitleExt(ext)) return setProblem(t('docIsSubtitle'));
+    if (kind === 'subtitle' && !isSubtitleExt(ext)) return setProblem(t('subtitleNotSubtitle'));
+    if (file.size > LIMIT_BYTES[kind]) return setProblem(describe('tooLarge'));
+    setReading(true);
+    try {
+      const parsed = await parseDocument(new Uint8Array(await file.arrayBuffer()), file.name);
+      setPicked({ file, parsed });
+      // A document already in the target language would come back unchanged.
+      const detected = detectLang(parsed.sample);
+      if (options.value.from === 'auto' && detected === options.value.to) options.patch({ to: otherLanguage(detected) });
+    } catch (error) {
+      setProblem(describe(error instanceof DocParseError ? error.code : 'broken'));
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const start = async () => {
+    const chosen = options.chosen();
+    if (!picked || !chosen) return;
+    setStarting(true);
+    try {
+      const doc = await actions.start(picked.parsed, picked.file.name, chosen);
+      if (doc) {
+        setPicked(null);
+        onStarted(doc);
+      }
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  if (reading) {
+    return (
+      <VStack align="center" padding={8}>
+        <Spinner label={t('docParsing')} />
+      </VStack>
+    );
+  }
+
+  if (picked) {
+    const count = picked.parsed.paragraphs.filter((paragraph) => !paragraph.skip).length;
+    return (
+      <VStack gap={4} align="center" padding={6}>
+        <VStack gap={1} align="center">
+          <Text weight="semibold" maxLines={1}>{picked.file.name}</Text>
+          <Text color="secondary">{t(kind === 'subtitle' ? 'subtitleCueCount' : 'docParagraphCount', [count])}</Text>
+        </VStack>
+        <DocOptions state={options} />
+        <HStack gap={2}>
+          <Button label={t('docChooseAnother')} variant="ghost" isDisabled={starting} onClick={() => setPicked(null)} />
+          <Button label={t('docStart')} variant="primary" isLoading={starting} isDisabled={isDisabled || options.engines.length === 0} onClick={start} />
+        </HStack>
+      </VStack>
+    );
+  }
+
+  return (
+    <VStack padding={4}>
+      <FileInput
+        mode="dropzone"
+        label={t(kind === 'subtitle' ? 'subtitleChooseLabel' : 'docChooseLabel')}
+        isLabelHidden
+        accept={ACCEPT}
+        placeholder={t('docDropHint')}
+        description={t(kind === 'subtitle' ? 'subtitleFormats' : 'docFormats', [limitMb])}
+        value={null}
+        onChange={choose}
+        isDisabled={isDisabled}
+        status={problem ? { type: 'error', message: problem } : undefined}
+      />
+    </VStack>
+  );
+}

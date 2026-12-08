@@ -46,9 +46,10 @@ describe('reopening a record in the text page', () => {
     expect(parseTextRoute(new URLSearchParams('text=hi&from=xx&to=yy'))).toEqual({ text: 'hi', from: 'auto', to: '' });
   });
 
-  it('only text records have a route until their own pages exist', () => {
-    const base = { src: 'a', from: 'en', to: 'zh' };
+  it('routes text records to the text page and documents to their reader, and nothing else yet', () => {
+    const base = { src: 'a', from: 'en', to: 'zh', refId: null };
     expect(historyRoute({ ...base, type: 'text' })).toBe('/text?text=a&from=en&to=zh');
+    expect(historyRoute({ ...base, type: 'doc', refId: 'd1' })).toBe('/read/d1');
     expect(historyRoute({ ...base, type: 'doc' })).toBeNull();
     expect(historyRoute({ ...base, type: 'image' })).toBeNull();
   });

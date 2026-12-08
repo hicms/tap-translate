@@ -7,7 +7,7 @@ import type { Settings } from '../types';
 import type { translateInWorkspace } from './client';
 import type { DocParagraph, DocRecord } from './docs';
 import { WorkspaceDataError } from './errors';
-import { resolveEngine, type WorkspaceEngine } from './engine';
+import { resolveEngineOrDefault, type WorkspaceEngine } from './engine';
 import { pickGlossary, type GlossaryPair } from './prompt';
 import type { WorkspaceStore } from './store';
 
@@ -70,20 +70,6 @@ export function createDocQueue(deps: DocQueueDeps) {
   let kicked = false;
   let wake: (() => void) | null = null;
 
-  async function pickEngine(doc: DocRecord): Promise<WorkspaceEngine | null> {
-    const settings = await deps.getSettings();
-    try {
-      return resolveEngine(settings, doc.providerId, doc.modelId);
-    } catch {
-      // The engine the document was started with is gone; the default one stands in for it.
-    }
-    try {
-      return resolveEngine(settings);
-    } catch {
-      return null;
-    }
-  }
-
   async function translateOne(
     paragraph: DocParagraph, doc: DocRecord, engine: WorkspaceEngine, context: { stylePrompt: string; entries: GlossaryPair[] }, signal: AbortSignal,
   ): Promise<string> {
@@ -111,7 +97,7 @@ export function createDocQueue(deps: DocQueueDeps) {
 
   async function process(doc: DocRecord): Promise<void> {
     const fail = (code: string, detail: string) => store.docs.fail(doc.id, doc.run, code, detail);
-    const engine = await pickEngine(doc);
+    const engine = resolveEngineOrDefault(await deps.getSettings(), doc.providerId, doc.modelId);
     if (!engine) return fail('CONFIG_REQUIRED', '');
     if (!await deps.hasPermission([engine.apiBase])) return fail('PERMISSION_REQUIRED', '');
 

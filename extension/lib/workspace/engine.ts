@@ -51,6 +51,18 @@ export function defaultEngineKey(settings: EngineSettings, engines: readonly Eng
   return engineKey(active ?? engines[0] ?? { providerId: '', modelId: '' });
 }
 
+/** The engine a record was made with, or the default engine when that one is gone; null when none is usable. */
+export function resolveEngineOrDefault(settings: EngineSettings, providerId?: string, modelId?: string): WorkspaceEngine | null {
+  for (const attempt of [() => resolveEngine(settings, providerId, modelId), () => resolveEngine(settings)]) {
+    try {
+      return attempt();
+    } catch {
+      // Not usable; the next candidate stands in.
+    }
+  }
+  return null;
+}
+
 /** The engine the user picked, or the active provider's active model when none is given. */
 export function resolveEngine(settings: EngineSettings, providerId?: string, modelId?: string): WorkspaceEngine {
   const provider = settings.providers.find((item) => item.id === (providerId || settings.activeProviderId));

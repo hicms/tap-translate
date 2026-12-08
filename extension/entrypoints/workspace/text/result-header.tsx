@@ -1,18 +1,14 @@
-import { useMemo } from 'react';
 import { HStack } from '@astryxdesign/core/HStack';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Selector } from '@astryxdesign/core/Selector';
-import { engineKey, engineLabel, type EngineChoice } from '../../../lib/workspace/engine';
-import { languageName } from '../../../lib/workspace/languages';
-import { styleDisplayName } from '../../../lib/workspace/styles';
+import type { EngineChoice } from '../../../lib/workspace/engine';
 import { MAX_COMPARE_ENGINES } from '../../../lib/workspace/text-prefs';
 import { isTranslationMode, TRANSLATION_MODES, type TranslationMode } from '../../../lib/workspace/prompt';
 import type { WorkspaceKey } from '../../../lib/workspace/messages';
-import { useLocale } from '../../../ui/locale';
 import { useWorkspaceText } from '../use-text';
 import type { TextResources } from './use-resources';
+import { NONE, useEngineOptions, useResourceOptions } from './use-resource-options';
 
-const NONE = '__none';
 const MODE_KEYS: Record<TranslationMode, WorkspaceKey> = {
   standard: 'modeStandard',
   literal: 'modeLiteral',
@@ -40,40 +36,9 @@ export function ResultHeader({
   engines, isCompare, engine, onEngine, compare, onCompare, mode, onMode, styleId, onStyle, glossaryId, onGlossary, resources,
 }: Props) {
   const t = useWorkspaceText();
-  const { locale } = useLocale();
-  const zh = locale === 'zh-CN';
-  const providerCount = new Set(engines.map((item) => item.providerId)).size;
-
-  const engineOptions = useMemo(
-    () => engines.map((item) => ({ value: engineKey(item), label: engineLabel(item, providerCount) })),
-    [engines, providerCount],
-  );
+  const engineOptions = useEngineOptions(engines);
   const modeOptions = TRANSLATION_MODES.map((value) => ({ value, label: t(MODE_KEYS[value]) }));
-  const styleOptions = [
-    { value: NONE, label: t('glossaryNone') },
-    ...resources.styles.map((style) => ({ value: style.id, label: `${style.emoji} ${styleDisplayName(style, zh)}`.trim() })),
-  ];
-  const glossaryOptions = useMemo(() => {
-    const describe = (item: { entryCount: number; from: string; to: string }) =>
-      t('glossaryDescription', [item.entryCount, languageName(item.from, zh), languageName(item.to, zh)]);
-    const options: Array<
-      | { value: string; label: string; description?: string }
-      | { type: 'section'; title: string; options: Array<{ value: string; label: string; description?: string }> }
-    > = [{ value: NONE, label: t('glossaryNone') }];
-    if (resources.glossaries.length > 0) {
-      options.push({
-        type: 'section',
-        title: t('glossaryMine'),
-        options: resources.glossaries.map((item) => ({ value: item.id, label: item.name, description: describe(item) })),
-      });
-    }
-    options.push({
-      type: 'section',
-      title: t('glossaryCommon'),
-      options: resources.common.map((item) => ({ value: item.id, label: zh ? item.nameZh : item.name, description: describe(item) })),
-    });
-    return options;
-  }, [resources.glossaries, resources.common, t, zh]);
+  const { styleOptions, glossaryOptions } = useResourceOptions(resources);
 
   return (
     <HStack gap={1} align="center" wrap="wrap">

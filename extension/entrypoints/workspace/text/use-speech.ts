@@ -5,17 +5,18 @@ import { useWorkspaceText } from '../use-text';
 
 export type SpeechTarget = 'src' | 'dst';
 
-export function useSpeech() {
+/** `Target` names what is being read, so a page can tell which of several readable things is playing. */
+export function useSpeech<Target extends string | number = SpeechTarget>() {
   const text = useWorkspaceText();
   const notify = useNotify();
-  const [speaking, setSpeaking] = useState<SpeechTarget | null>(null);
+  const [speaking, setSpeaking] = useState<Target | null>(null);
 
   const stop = useCallback(() => {
     stopSpeaking();
     setSpeaking(null);
   }, []);
 
-  const start = useCallback((target: SpeechTarget, content: string, lang: string) => {
+  const start = useCallback((target: Target, content: string, lang: string) => {
     setSpeaking(target);
     speak(content, lang, (failed) => {
       setSpeaking((current) => (current === target ? null : current));

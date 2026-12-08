@@ -28,7 +28,11 @@ export function parseTextRoute(params: URLSearchParams): TextRouteState | null {
   };
 }
 
+export const readerRoute = (docId: string) => `/read/${docId}`;
+
 /** Records of kinds without a page of their own yet have no route. */
-export function historyRoute(item: Pick<HistoryItem, 'type' | 'src' | 'from' | 'to'>): string | null {
-  return item.type === 'text' ? textRoute(item) : null;
+export function historyRoute(item: Pick<HistoryItem, 'type' | 'src' | 'from' | 'to' | 'refId'>): string | null {
+  if (item.type === 'text') return textRoute(item);
+  if (item.type === 'doc' && item.refId) return readerRoute(item.refId);
+  return null;
 }

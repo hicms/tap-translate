@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
@@ -12,12 +12,13 @@ import type { Settings } from '../../lib/types';
 import { AppLink } from './link';
 import { WorkspaceSettingsProvider } from './settings-context';
 import { Glyph } from './components/glyph';
-import { WORKSPACE_PAGES, type WorkspacePage } from './routes';
+import { startDocQueue } from '../../lib/workspace/doc-host';
+import { DETAIL_PAGES, navigationPath, WORKSPACE_PAGES, type WorkspacePage } from './routes';
 import { useWorkspaceText } from './use-text';
 
 function Navigation() {
   const text = useWorkspaceText();
-  const { pathname } = useLocation();
+  const active = navigationPath(useLocation().pathname);
   const item = (page: WorkspacePage) => {
     const isMode = page.group === 'translate';
     const icon = isMode
@@ -31,7 +32,7 @@ function Navigation() {
         size={isMode ? 'lg' : 'md'}
         icon={icon}
         selectedIcon={icon}
-        isSelected={pathname.startsWith(page.path)}
+        isSelected={page.path === active}
       />
     );
   };
@@ -56,13 +57,15 @@ function Navigation() {
 
 function Content() {
   const text = useWorkspaceText();
+  // Translating a document is done by the open workspace page, which stops when the last one closes.
+  useEffect(() => startDocQueue(), []);
   return (
     <Layout
       content={
         <LayoutContent isScrollable>
           <Suspense fallback={<Spinner label={text('loading')} />}>
             <Routes>
-              {WORKSPACE_PAGES.map(({ path, Page }) => (
+              {[...WORKSPACE_PAGES, ...DETAIL_PAGES].map(({ path, Page }) => (
                 <Route key={path} path={path} element={<Page />} />
               ))}
               <Route path="*" element={<Navigate to={WORKSPACE_PAGES[0]!.path} replace />} />

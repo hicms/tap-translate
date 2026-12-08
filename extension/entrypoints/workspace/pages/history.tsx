@@ -4,8 +4,9 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { VStack } from '@astryxdesign/core/VStack';
-import type { HistoryItem } from '../../../lib/workspace/history';
+import type { HistoryItem, HistoryType } from '../../../lib/workspace/history';
 import { historyRoute, TEXT_ROUTE } from '../../../lib/workspace/reopen';
 import { workspaceStore } from '../../../lib/workspace/store';
 import { useDebounced } from '../components/use-load';
@@ -23,8 +24,9 @@ export default function HistoryPage() {
   const notify = useNotify();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [type, setType] = useState<HistoryType | ''>('');
   const debounced = useDebounced(query.trim());
-  const list = usePagedList((page, pageSize) => workspaceStore.history.list({ q: debounced, page, pageSize }), debounced);
+  const list = usePagedList((page, pageSize) => workspaceStore.history.list({ q: debounced, type, page, pageSize }), `${type}\u0000${debounced}`);
   const [deleting, setDeleting] = useState<HistoryItem | null>(null);
   const [isClearing, setIsClearing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,15 +67,20 @@ export default function HistoryPage() {
     );
   });
 
-  const isFiltering = debounced !== '';
+  const isFiltering = debounced !== '' || type !== '';
   return (
     <WorkspaceCard
       title={t('historyTitle')}
       tools={<Button label={t('historyClearAll')} variant="ghost" size="sm" isDisabled={list.total === 0 && !isFiltering} onClick={() => setIsClearing(true)} />}
     >
       <VStack gap={4} padding={4}>
-        <HStack>
+        <HStack gap={3} align="center" wrap="wrap">
           <SearchBox label={t('historySearch')} value={query} onChange={setQuery} />
+          <SegmentedControl label={t('historyFilterLabel')} size="sm" value={type} onChange={(value) => setType(value as HistoryType | '')}>
+            <SegmentedControlItem value="" label={t('historyFilterAll')} />
+            <SegmentedControlItem value="text" label={t('historyFilterText')} />
+            <SegmentedControlItem value="doc" label={t('historyFilterDoc')} />
+          </SegmentedControl>
         </HStack>
         <RecordTable
           list={list}
