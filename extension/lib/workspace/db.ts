@@ -15,6 +15,11 @@ const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
     db.createObjectStore('glossaries', { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
     db.createObjectStore('glossaryEntries', { keyPath: 'id' }).createIndex('glossaryId', 'glossaryId');
   },
+  (db) => {
+    db.createObjectStore('docs', { keyPath: 'id' }).createIndex('createdAt', 'createdAt');
+    // Keyed by document and position, so one key range reads a whole document in order.
+    db.createObjectStore('docParagraphs', { keyPath: ['docId', 'idx'] });
+  },
 ];
 
 export const WORKSPACE_DB_VERSION = MIGRATIONS.length;

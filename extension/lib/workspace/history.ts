@@ -54,7 +54,7 @@ function matches(item: { src: string; dst: string }, query: string): boolean {
 }
 
 /** Newest-first records of one store that pass `keep`, cut to one page. */
-async function newestFirst<T extends { createdAt: number }>(
+export async function newestFirst<T extends { createdAt: number }>(
   getDb: GetDb, store: string, keep: (item: T) => boolean, query: PageQuery,
 ): Promise<Page<T>> {
   const pageSize = Math.min(100, Math.max(1, Math.floor(query.pageSize ?? 20)));
@@ -65,25 +65,38 @@ async function newestFirst<T extends { createdAt: number }>(
   return { items: kept.slice(offset, offset + pageSize), total: kept.length };
 }
 
+type NewHistoryItem = Omit<HistoryItem, 'id' | 'createdAt' | 'refId'> & { refId?: string | null };
+
+/** Adds a record inside a transaction that already covers the history store, trimming the oldest beyond the limit. */
+export async function addHistoryIn(tx: IDBTransaction, input: NewHistoryItem): Promise<HistoryItem> {
+  const item: HistoryItem = {
+    ...input,
+    refId: input.refId ?? null,
+    id: newId(8),
+    createdAt: nextStamp(),
+  };
+  const store = tx.objectStore('history');
+  await request(store.put(item));
+  const excess = (await request(store.count())) - HISTORY_LIMIT;
+  if (excess > 0) {
+    const oldest = await request(store.index('createdAt').getAll(undefined, excess) as IDBRequest<HistoryItem[]>);
+    await Promise.all(oldest.map((record) => request(store.delete(record.id))));
+  }
+  return item;
+}
+
+/** Removes the records that belong to one reference, inside a transaction that covers the history store. */
+export async function removeHistoryByRefIn(tx: IDBTransaction, refId: string): Promise<void> {
+  const store = tx.objectStore('history');
+  const all = await request(store.getAll() as IDBRequest<HistoryItem[]>);
+  await Promise.all(all.filter((item) => item.refId === refId).map((item) => request(store.delete(item.id))));
+}
+
 export function createHistoryRepo(getDb: GetDb) {
   return {
-    async add(input: Omit<HistoryItem, 'id' | 'createdAt' | 'refId'> & { refId?: string | null }): Promise<HistoryItem> {
-      const item: HistoryItem = {
-        ...input,
-        refId: input.refId ?? null,
-        id: newId(8),
-        createdAt: nextStamp(),
-      };
+    async add(input: NewHistoryItem): Promise<HistoryItem> {
       const db = await getDb();
-      await transact(db, 'history', 'readwrite', async (tx) => {
-        const store = tx.objectStore('history');
-        await request(store.put(item));
-        const excess = (await request(store.count())) - HISTORY_LIMIT;
-        if (excess <= 0) return;
-        const oldest = await request(store.index('createdAt').getAll(undefined, excess) as IDBRequest<HistoryItem[]>);
-        await Promise.all(oldest.map((record) => request(store.delete(record.id))));
-      });
-      return item;
+      return transact(db, 'history', 'readwrite', (tx) => addHistoryIn(tx, input));
     },
 
     list(query: PageQuery & { type?: HistoryType | '' } = {}): Promise<Page<HistoryItem>> {
@@ -98,11 +111,7 @@ export function createHistoryRepo(getDb: GetDb) {
 
     async removeByRef(refId: string): Promise<void> {
       const db = await getDb();
-      await transact(db, 'history', 'readwrite', async (tx) => {
-        const store = tx.objectStore('history');
-        const all = await request(store.getAll() as IDBRequest<HistoryItem[]>);
-        await Promise.all(all.filter((item) => item.refId === refId).map((item) => request(store.delete(item.id))));
-      });
+      await transact(db, 'history', 'readwrite', (tx) => removeHistoryByRefIn(tx, refId));
     },
 
     async clear(): Promise<void> {

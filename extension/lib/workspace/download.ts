@@ -1,6 +1,6 @@
-/** Hands a text file to the browser's download flow. */
-export function downloadText(filename: string, content: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type }));
+/** Hands a file to the browser's download flow. */
+export function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -9,6 +9,10 @@ export function downloadText(filename: string, content: string, type: string): v
   link.remove();
   // The download has started by the time the task queue drains; revoking sooner can cancel it in some browsers.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function downloadText(filename: string, content: string, type: string): void {
+  downloadBlob(filename, new Blob([content], { type }));
 }
 
 /** A file name safe on every platform, keeping letters of any script. */

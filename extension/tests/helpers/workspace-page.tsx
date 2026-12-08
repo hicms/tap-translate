@@ -3,9 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { vi } from 'vitest';
 import { WorkspaceApp } from '../../entrypoints/workspace/app';
-import { defaultModelParameters } from '../../lib/settings/model-parameters';
-import { createDefaultSettings } from '../../lib/settings/schema';
-import type { ProviderConfig, Settings } from '../../lib/types';
+import type { Settings } from '../../lib/types';
+import { provider, settingsWith } from './workspace-settings';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // jsdom has no CSS.escape, which Astryx dialogs call while mounting.
@@ -18,17 +17,7 @@ HTMLDialogElement.prototype.close = function close() {
   this.removeAttribute('open');
 };
 
-export function provider(id: string, modelId: string): ProviderConfig {
-  return {
-    id, name: `Provider ${id}`, connectionMode: 'direct', apiBase: `https://${id}.example.com/v1`, apiKey: 'key',
-    persistApiKey: false, customHeaders: {}, activeModelId: modelId,
-    models: [{ id: modelId, name: modelId, parameters: defaultModelParameters(), maxConcurrent: 2, batchSize: 4, maxUnitChars: 4000 }],
-  };
-}
-
-export function settingsWith(providers: ProviderConfig[]): Settings {
-  return { ...createDefaultSettings(), uiLocale: 'en', targetLang: 'en', providers, activeProviderId: providers[0]?.id ?? '' };
-}
+export { provider, settingsWith };
 
 export async function flush(ms = 20) {
   await act(async () => {
