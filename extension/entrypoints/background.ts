@@ -33,6 +33,8 @@ import { isConnectionConfigured } from '../lib/provider/connection';
 import { createContextMenuManager } from '../lib/context-menu';
 import { invalidateChangedCache } from '../lib/cache';
 import { reconcileCloudSync, scheduleCloudSync, SYNC_ALARM } from '../lib/sync/cloud-sync';
+import { handleWorkspacePort, isWorkspacePort } from '../lib/workspace/background';
+import { WORKSPACE_PORT_NAME } from '../lib/workspace/protocol';
 
 const CONTEXT_MENU_ID = 'tap-translate-translate-selection';
 const translateGate = createFairGate(GLOBAL_TRANSLATE_LIMIT);
@@ -191,6 +193,11 @@ export default defineBackground(() => {
   });
 
   chrome.runtime.onConnect.addListener((port) => {
+    if (port.name === WORKSPACE_PORT_NAME) {
+      if (isWorkspacePort(port)) handleWorkspacePort(port, { onRequestStart: trackBatchStart, onRequestEnd: trackBatchEnd });
+      else port.disconnect();
+      return;
+    }
     if (port.name !== PORT_NAME) return;
     // The toolbar popup has no tab. Content scripts still require one.
     const fromPopup = port.sender?.id === chrome.runtime.id
