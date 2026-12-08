@@ -237,6 +237,8 @@
   "presetGroupCompatible": {"message": "Puntos de conexión compatibles o personalizados"},
   "sitePolicyPopupHint": {"message": "La traducción automática necesita permiso para este sitio."},
   "openSettings": {"message": "Ajustes"},
+  "workspaceTitle": {"message": "Espacio de trabajo de TapTranslate"},
+  "openWorkspace": {"message": "Abrir espacio de trabajo"},
   "onboardingStepsLabel": {"message": "Progreso de configuración"},
   "statusTranslatedItems_one": {"message": "$1 segmento traducido"},
   "statusTranslatedItems_other": {"message": "$1 segmentos traducidos"},

@@ -237,6 +237,8 @@
   "presetGroupCompatible": {"message": "Points de terminaison compatibles ou personnalisés"},
   "sitePolicyPopupHint": {"message": "La traduction automatique nécessite une autorisation pour ce site."},
   "openSettings": {"message": "Paramètres"},
+  "workspaceTitle": {"message": "Espace de travail TapTranslate"},
+  "openWorkspace": {"message": "Ouvrir l'espace de travail"},
   "onboardingStepsLabel": {"message": "Progression de la configuration"},
   "statusTranslatedItems_one": {"message": "$1 segment traduit"},
   "statusTranslatedItems_other": {"message": "$1 segments traduits"},

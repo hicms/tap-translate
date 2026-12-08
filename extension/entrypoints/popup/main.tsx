@@ -189,6 +189,15 @@ function Popup({ settings }: { settings: Settings }) {
               ]}
             />
           </details>
+          <Button
+            id="workspaceBtn"
+            width="100%"
+            variant="ghost"
+            label={t('openWorkspace')}
+            onClick={() => {
+              void chrome.tabs.create({ url: chrome.runtime.getURL('/workspace.html') });
+            }}
+          />
         </div>
       </main>
     </div>

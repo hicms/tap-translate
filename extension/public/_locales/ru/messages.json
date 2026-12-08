@@ -237,6 +237,8 @@
   "presetGroupCompatible": {"message": "Совместимые и пользовательские конечные точки"},
   "sitePolicyPopupHint": {"message": "Для автоперевода требуется разрешение для этого сайта."},
   "openSettings": {"message": "Настройки"},
+  "workspaceTitle": {"message": "Рабочая область TapTranslate"},
+  "openWorkspace": {"message": "Открыть рабочую область"},
   "onboardingStepsLabel": {"message": "Ход настройки"},
   "statusTranslatedItems_one": {"message": "Переведён $1 сегмент"},
   "statusTranslatedItems_other": {"message": "Переведено $1 сегментов"},

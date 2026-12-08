@@ -615,6 +615,8 @@
   "presetGroupCompatible": {"message": "Compatible or custom endpoints"},
   "sitePolicyPopupHint": {"message": "Auto-translate needs permission for this site."},
   "openSettings": {"message": "Settings"},
+  "workspaceTitle": {"message": "TapTranslate Workspace"},
+  "openWorkspace": {"message": "Open workspace"},
   "onboardingStepsLabel": {"message": "Setup progress"},
   "statusTranslatedItems_one": {"message": "$1 segment translated"},
   "statusTranslatedItems_other": {"message": "$1 segments translated"},

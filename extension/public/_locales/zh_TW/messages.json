@@ -237,6 +237,8 @@
   "presetGroupCompatible": {"message": "相容或自訂端點"},
   "sitePolicyPopupHint": {"message": "自動翻譯需要取得此網站的存取權。"},
   "openSettings": {"message": "設定"},
+  "workspaceTitle": {"message": "TapTranslate 工作台"},
+  "openWorkspace": {"message": "開啟工作台"},
   "onboardingStepsLabel": {"message": "設定進度"},
   "statusTranslatedItems_one": {"message": "已翻譯 $1 個片段"},
   "statusTranslatedItems_other": {"message": "已翻譯 $1 個片段"},

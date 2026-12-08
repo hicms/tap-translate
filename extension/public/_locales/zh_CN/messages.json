@@ -237,6 +237,8 @@
   "presetGroupCompatible": {"message": "兼容或自定义接口"},
   "sitePolicyPopupHint": {"message": "自动翻译需要获得此站点的访问权限。"},
   "openSettings": {"message": "设置"},
+  "workspaceTitle": {"message": "TapTranslate 工作台"},
+  "openWorkspace": {"message": "打开工作台"},
   "onboardingStepsLabel": {"message": "设置进度"},
   "statusTranslatedItems_one": {"message": "已翻译 $1 个片段"},
   "statusTranslatedItems_other": {"message": "已翻译 $1 个片段"},

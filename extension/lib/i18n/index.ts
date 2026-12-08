@@ -40,7 +40,7 @@ export async function ensureCatalogs(): Promise<void> {
   await catalogsReady;
 }
 
-function formatMessage(template: string, subs?: (string | number)[] | null): string {
+export function formatMessage(template: string, subs?: (string | number)[] | null): string {
   if (!subs?.length) return template;
   return subs.reduce<string>(
     (msg, sub, index) => msg.replace(new RegExp(`\\$${index + 1}`, 'g'), String(sub)),
