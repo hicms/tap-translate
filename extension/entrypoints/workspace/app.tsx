@@ -5,9 +5,12 @@ import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
 import { LinkProvider } from '@astryxdesign/core/Link';
 import { SideNav, SideNavHeading, SideNavItem } from '@astryxdesign/core/SideNav';
 import { Spinner } from '@astryxdesign/core/Spinner';
+import { LayerProvider } from '@astryxdesign/core/Layer';
+import { ToastViewport } from '@astryxdesign/core/Toast';
 import { LocaleProvider } from '../../ui/locale';
 import type { Settings } from '../../lib/types';
 import { AppLink } from './link';
+import { WorkspaceSettingsProvider } from './settings-context';
 import { WORKSPACE_PAGES } from './routes';
 import { useWorkspaceText } from './use-text';
 
@@ -69,11 +72,17 @@ export function WorkspaceApp({ settings }: { settings: Settings }) {
   return (
     <LocaleProvider locale={settings.uiLocale} title="workspaceTitle">
       <LinkProvider component={AppLink}>
-        <HashRouter>
-          <AppShell variant="wash" sideNav={<Navigation />}>
-            <Content />
-          </AppShell>
-        </HashRouter>
+        <LayerProvider>
+          <ToastViewport position="bottomEnd">
+            <WorkspaceSettingsProvider initial={settings}>
+              <HashRouter>
+                <AppShell variant="wash" sideNav={<Navigation />}>
+                  <Content />
+                </AppShell>
+              </HashRouter>
+            </WorkspaceSettingsProvider>
+          </ToastViewport>
+        </LayerProvider>
       </LinkProvider>
     </LocaleProvider>
   );

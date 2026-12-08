@@ -18,6 +18,18 @@ export interface WorkspaceEngine extends EngineChoice {
   modelParameters: ModelParameters;
 }
 
+const KEY_SEPARATOR = '\u001f';
+
+/** Stable id of one provider/model pair, used as a select value and a React key. */
+export function engineKey(choice: Pick<EngineChoice, 'providerId' | 'modelId'>): string {
+  return `${choice.providerId}${KEY_SEPARATOR}${choice.modelId}`;
+}
+
+/** The label shown for an engine: the model, with its provider when that adds information. */
+export function engineLabel(choice: EngineChoice, providerCount: number): string {
+  return providerCount > 1 ? `${choice.modelName} · ${choice.providerName}` : choice.modelName;
+}
+
 type EngineSettings = Pick<Settings, 'providers' | 'activeProviderId'>;
 
 /** Every model of every provider that can currently make requests. */
@@ -30,6 +42,13 @@ export function listEngines(settings: EngineSettings): EngineChoice[] {
       modelId: model.id,
       modelName: model.name,
     })));
+}
+
+/** The active provider's active model when it is usable, otherwise the first usable engine. */
+export function defaultEngineKey(settings: EngineSettings, engines: readonly EngineChoice[]): string {
+  const provider = settings.providers.find((item) => item.id === settings.activeProviderId);
+  const active = engines.find((engine) => engine.providerId === provider?.id && engine.modelId === provider.activeModelId);
+  return engineKey(active ?? engines[0] ?? { providerId: '', modelId: '' });
 }
 
 /** The engine the user picked, or the active provider's active model when none is given. */

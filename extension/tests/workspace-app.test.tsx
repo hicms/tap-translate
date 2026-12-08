@@ -7,6 +7,9 @@ import { workspaceMessage } from '../lib/workspace/messages';
 import type { Settings } from '../lib/types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+// jsdom has no CSS.escape, which Astryx dialogs call while mounting.
+Object.assign(globalThis, { CSS: { escape: (value: string) => value } });
+
 
 let root: Root;
 let container: HTMLElement;
@@ -17,7 +20,7 @@ async function mount(locale: Settings['uiLocale'], hash: string) {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<WorkspaceApp settings={{ uiLocale: locale } as Settings} />);
+    root.render(<WorkspaceApp settings={{ uiLocale: locale, providers: [] } as unknown as Settings} />);
   });
   // The page chunk is lazy; wait until it has replaced the Suspense fallback.
   for (let attempt = 0; attempt < 50 && !container.querySelector('h1'); attempt++) {

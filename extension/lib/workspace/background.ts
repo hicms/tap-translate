@@ -16,9 +16,9 @@ export interface WorkspacePortHooks {
 
 /** Only the extension's own workspace page may use the port; it carries no tab. */
 export function isWorkspacePort(port: chrome.runtime.Port): boolean {
-  return port.name === WORKSPACE_PORT_NAME
-    && port.sender?.id === chrome.runtime.id
-    && port.sender.url === chrome.runtime.getURL('workspace.html');
+  if (port.name !== WORKSPACE_PORT_NAME || port.sender?.id !== chrome.runtime.id || !port.sender.url) return false;
+  // The sender URL carries the router's #/route, which says nothing about who the sender is.
+  return port.sender.url.split(/[?#]/)[0] === chrome.runtime.getURL('workspace.html');
 }
 
 function messageOf(error: unknown): string {

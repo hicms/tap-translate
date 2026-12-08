@@ -113,15 +113,39 @@ export async function startMockServer(): Promise<MockServer> {
           }
 
           let indexed: Record<string, string> = {};
+          // The workspace sends plain text, not the page translator's indexed JSON.
+          let plain: { source: string; stream: boolean } | null = null;
           try {
             const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
               messages?: { role?: string; content?: string }[];
+              stream?: boolean;
             };
             systemPrompts.push(body.messages?.find((m) => m.role === 'system')?.content ?? '');
             const user = body.messages?.find((m) => m.role === 'user')?.content ?? '{}';
-            indexed = JSON.parse(user) as Record<string, string>;
+            try {
+              indexed = JSON.parse(user) as Record<string, string>;
+            } catch {
+              const lines = user.split('\n').filter((line) => line.trim());
+              plain = { source: lines.at(-1) ?? '', stream: body.stream === true };
+            }
           } catch {
             indexed = {};
+          }
+
+          if (plain) {
+            const answer = translate(plain.source);
+            if (!plain.stream) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ choices: [{ message: { content: answer } }] }));
+              return;
+            }
+            res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+            const middle = Math.ceil(answer.length / 2);
+            for (const piece of [answer.slice(0, middle), answer.slice(middle)]) {
+              res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: piece } }] })}\n\n`);
+            }
+            res.end('data: [DONE]\n\n');
+            return;
           }
 
           if (mode === 'malformed') {

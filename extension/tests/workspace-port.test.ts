@@ -184,6 +184,8 @@ describe('workspace port', () => {
       sender: { id: overrides.id ?? 'ext-id', url: overrides.url ?? 'chrome-extension://ext-id/workspace.html' },
     }) as unknown as chrome.runtime.Port;
     expect(isWorkspacePort(port({}))).toBe(true);
+    expect(isWorkspacePort(port({ url: 'chrome-extension://ext-id/workspace.html#/text' }))).toBe(true);
+    expect(isWorkspacePort(port({ url: 'chrome-extension://ext-id/popup.html#/workspace.html' }))).toBe(false);
     expect(isWorkspacePort(port({ url: 'chrome-extension://ext-id/popup.html' }))).toBe(false);
     expect(isWorkspacePort(port({ id: 'other' }))).toBe(false);
     expect(isWorkspacePort(port({ name: 'something-else' }))).toBe(false);
