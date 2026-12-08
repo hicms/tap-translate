@@ -61,6 +61,12 @@ export function languageName(code: string, zh: boolean): string {
   return zh ? language.nameZh : language.name;
 }
 
+/** A tag that fits a table cell: one character in Chinese, the upper-case code otherwise. */
+export function shortLanguageName(code: string, zh: boolean): string {
+  if (zh) return code === 'zh-Hant' ? '繁' : [...languageName(code, true)][0] ?? code;
+  return code === 'zh-Hant' ? 'ZH-T' : code.toUpperCase();
+}
+
 /** Name used inside prompts; the Chinese variants are written the way the model was tuned on. */
 export function promptLanguageName(code: string, zh: boolean): string {
   if (code === 'zh') return zh ? '中文' : 'Chinese';

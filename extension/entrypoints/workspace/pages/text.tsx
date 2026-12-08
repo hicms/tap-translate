@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
@@ -10,6 +11,7 @@ import { TapTranslateError } from '../../../lib/errors';
 import { defaultEngineKey, engineKey, engineLabel, listEngines, resolveEngine } from '../../../lib/workspace/engine';
 import { detectLang } from '../../../lib/workspace/languages';
 import { requestApiHostPermissions } from '../../../lib/workspace/permission';
+import { parseTextRoute } from '../../../lib/workspace/reopen';
 import { loadTextPrefs, MAX_COMPARE_ENGINES, saveTextPrefs } from '../../../lib/workspace/text-prefs';
 import { Glyph } from '../components/glyph';
 import { NoEngineBanner } from '../components/no-engine-banner';
@@ -49,10 +51,16 @@ export default function TextPage() {
   const speech = useSpeech();
   const resources = useTextResources();
 
+  const [params, setParams] = useSearchParams();
   const [prefs] = useState(() => loadTextPrefs(settings.targetLang));
-  const [text, setText] = useState('');
-  const [from, setFrom] = useState(prefs.from);
-  const [to, setTo] = useState(prefs.to);
+  // A record opened from history or favorites arrives as `?text&from&to`; it is read once and dropped from the address.
+  const [opened] = useState(() => parseTextRoute(params));
+  const [text, setText] = useState(() => opened?.text.slice(0, MAX_SOURCE_CHARS) ?? '');
+  const [from, setFrom] = useState(opened?.from ?? prefs.from);
+  const [to, setTo] = useState(() => {
+    const target = opened?.to || prefs.to;
+    return target === opened?.from ? (target === 'zh' ? 'en' : 'zh') : target;
+  });
   const [engine, setEngine] = useState(prefs.engine);
   const [isCompare, setIsCompare] = useState(prefs.isCompare);
   const [compare, setCompare] = useState(prefs.compare);
@@ -82,6 +90,10 @@ export default function TextPage() {
     text, from, to, engines: selected, mode, styleId, glossaryId, settings, onDetected: setDetected, onTargetChange: setTo,
   });
   const favorite = useFavorite(output);
+
+  useEffect(() => {
+    if (opened) setParams({}, { replace: true });
+  }, [opened, setParams]);
 
   useEffect(() => {
     saveTextPrefs({ from, to, engine: singleKey, isCompare, compare: compareKeys, mode, styleId, glossaryId });

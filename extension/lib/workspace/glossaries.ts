@@ -9,6 +9,7 @@ import type { GlossaryPair } from './prompt';
 import { COMMON_GLOSSARY_SEEDS } from './seed';
 
 export const MAX_GLOSSARIES = 50;
+export const GLOSSARY_NAME_MAX = 40;
 export const MAX_ENTRIES = 20000;
 export const MAX_IMPORT_ROWS = 5000;
 export const COMMON_PREFIX = 'common:';
@@ -77,7 +78,7 @@ function validateGlossary(input: GlossaryInput): Omit<StoredGlossary, 'id' | 'cr
   if (!isLanguageCode(input.from)) throw new WorkspaceDataError('invalid', 'from');
   if (!isLanguageCode(input.to)) throw new WorkspaceDataError('invalid', 'to');
   return {
-    name: requireText(input.name, 'name', 40),
+    name: requireText(input.name, 'name', GLOSSARY_NAME_MAX),
     from: input.from,
     to: input.to,
     description: (input.description ?? '').trim().slice(0, 200),

@@ -6,6 +6,8 @@ import { newId, nextStamp } from './ids';
 import { BUILTIN_STYLES } from './seed';
 
 export const MAX_CUSTOM_STYLES = 20;
+export const STYLE_NAME_MAX = 20;
+export const STYLE_PROMPT_MAX = 500;
 
 export interface StyleItem {
   id: string;
@@ -31,13 +33,28 @@ export interface StyleInput {
 
 type GetDb = () => Promise<IDBDatabase>;
 
+const BUILTIN_NAMES_EN: Record<string, string> = {
+  'builtin:default': 'Standard',
+  'builtin:formal': 'Formal',
+  'builtin:casual': 'Casual',
+  'builtin:academic': 'Academic',
+  'builtin:literary': 'Literary',
+  'builtin:business': 'Business',
+  'builtin:concise': 'Concise',
+};
+
+/** The built-in styles are stored with Chinese names; an English page shows their English ones. */
+export function styleDisplayName(style: Pick<StyleItem, 'id' | 'name'>, zh: boolean): string {
+  return zh ? style.name : (BUILTIN_NAMES_EN[style.id] ?? style.name);
+}
+
 const builtinItems: StyleItem[] = BUILTIN_STYLES.map((style) => ({ ...style, builtin: true }));
 
 function validate(input: StyleInput): Pick<StoredStyle, 'name' | 'emoji' | 'prompt'> {
   return {
-    name: requireText(input.name, 'name', 20),
+    name: requireText(input.name, 'name', STYLE_NAME_MAX),
     emoji: requireText(input.emoji?.trim() ? input.emoji : '✨', 'emoji', 8),
-    prompt: requireText(input.prompt, 'prompt', 500),
+    prompt: requireText(input.prompt, 'prompt', STYLE_PROMPT_MAX),
   };
 }
 

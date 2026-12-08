@@ -4,6 +4,7 @@ import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Selector } from '@astryxdesign/core/Selector';
 import { engineKey, engineLabel, type EngineChoice } from '../../../lib/workspace/engine';
 import { languageName } from '../../../lib/workspace/languages';
+import { styleDisplayName } from '../../../lib/workspace/styles';
 import { MAX_COMPARE_ENGINES } from '../../../lib/workspace/text-prefs';
 import { isTranslationMode, TRANSLATION_MODES, type TranslationMode } from '../../../lib/workspace/prompt';
 import type { WorkspaceKey } from '../../../lib/workspace/messages';
@@ -50,7 +51,7 @@ export function ResultHeader({
   const modeOptions = TRANSLATION_MODES.map((value) => ({ value, label: t(MODE_KEYS[value]) }));
   const styleOptions = [
     { value: NONE, label: t('glossaryNone') },
-    ...resources.styles.map((style) => ({ value: style.id, label: `${style.emoji} ${style.name}`.trim() })),
+    ...resources.styles.map((style) => ({ value: style.id, label: `${style.emoji} ${styleDisplayName(style, zh)}`.trim() })),
   ];
   const glossaryOptions = useMemo(() => {
     const describe = (item: { entryCount: number; from: string; to: string }) =>
