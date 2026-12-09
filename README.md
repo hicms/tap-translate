@@ -31,10 +31,10 @@ The extension translates pages through the API you configure and caches translat
 - Local translation cache (memory + `chrome.storage.local` LRU)
 - Selection overlay + context menu
 - Optional input translation: with it on (Settings → Reading), pressing Space three times quickly in a text field (input, textarea, contenteditable; never password fields) translates the whole field into the language you choose (default English). The press interval is configurable and Esc cancels. This is the only feature that keeps a script on pages: it runs on all https sites plus `localhost` and `127.0.0.1`, so enabling it asks for access to all https sites, and the field's text is read only when you trigger it.
-- **Workspace page** (popup → Open workspace): translate text with several of your configured models side by side and ask for an AI explanation; history, favorites, translation styles and glossaries (CSV import/export); translate documents (txt, md, html, docx) and subtitles (srt, vtt) in the background with a reader and downloads. It needs no account and no backend: data lives in the browser (IndexedDB) and text goes only to your configured API. Image and PDF translation are not included yet.
+- **Workspace page** (popup → Open workspace): translate text with several of your configured models side by side and ask for an AI explanation; history, favorites, translation styles and glossaries (CSV import/export); translate documents (txt, md, html, docx, text-layer PDF) and subtitles (srt, vtt) in the background with a reader and downloads; translate images and image collections, and read scanned PDFs, with on-device text recognition (OCR). It needs no account and no backend: data lives in the browser (IndexedDB) and only recognized or extracted text goes to your configured API. See [docs/WORKSPACE-IMAGE-OCR.md](docs/WORKSPACE-IMAGE-OCR.md).
 - Shortcuts: `Alt+T` translate/restore, `Alt+M` mode toggle
 - Per-site rules (auto-translate / blocklist)
-- Unified export/import of all settings, credentials, rule snapshots, valid cache, setup state and workspace data (history, favorites, styles, glossaries, documents), with a sensitive-data confirmation before export
+- Unified export/import of all settings, credentials, rule snapshots, valid cache, setup state and workspace data (history, favorites, styles, glossaries, documents; no images), with a sensitive-data confirmation before export
 - UI locales: English, Simplified Chinese, Traditional Chinese, Russian, Spanish, French · targets: zh-CN, en, ru, es, fr
 
 ## Architecture
@@ -93,6 +93,7 @@ After committing source changes to `main`, run `gh auth login` once and then `.\
 | [README.zh-CN.md](README.zh-CN.md) | Full Chinese guide |
 | [docs/PERF_LAB.md](docs/PERF_LAB.md) | Performance budget lab |
 | [docs/FIREFOX_E2E.md](docs/FIREFOX_E2E.md) | Firefox E2E (Gecko harness notes) |
+| [docs/WORKSPACE-IMAGE-OCR.md](docs/WORKSPACE-IMAGE-OCR.md) | Workspace images, PDF, OCR model download, privacy and limits |
 
 ---
 

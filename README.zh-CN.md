@@ -27,6 +27,7 @@ TapTranslate 是一款 **网页翻译插件**，支持 Chrome、Edge、Firefox�
 |------|------|
 | [docs/PERF_LAB.md](docs/PERF_LAB.md) | 性能预算 lab |
 | [docs/FIREFOX_E2E.md](docs/FIREFOX_E2E.md) | Firefox E2E（Gecko harness 说明） |
+| [docs/WORKSPACE-IMAGE-OCR.md](docs/WORKSPACE-IMAGE-OCR.md) | 工作区图片、PDF、OCR 模型下载、隐私与限制 |
 | [docs/THINKING.md](docs/THINKING.md) | 模型思考开关、MiniMax 差异与自定义参数适配 |
 
 ---
@@ -43,12 +44,12 @@ TapTranslate 是一款 **网页翻译插件**，支持 Chrome、Edge、Firefox�
 - **本地翻译缓存**：内存 + `chrome.storage.local` LRU 两级缓存，重复内容零请求
 - **浮层选词翻译**：Shadow DOM 隔离的悬浮结果（替代弹窗），支持右键菜单触发
 - **输入框三连空格翻译**（可选，设置 → 阅读）：在文本输入框（input、textarea、contenteditable，不含密码框）中快速连按三次空格，即可把整个输入框翻译成所选语言（默认英文）。按键间隔可设置，Esc 可取消。这是唯一常驻页面的脚本，覆盖所有 https 网站以及 `localhost`、`127.0.0.1`，因此开启时会请求所有 https 网站的访问权限；只有触发时才会读取输入框内容。
-- **工作区页面**（弹窗 → 打开工作区）：用多个已配置的模型并排翻译文字并可请求 AI 释义；历史、收藏、翻译风格、术语库（CSV 导入导出）；文档（txt、md、html、docx）与字幕（srt、vtt）后台翻译，带阅读器和下载。无需账号、没有后端：数据保存在浏览器（IndexedDB），文字只发送到你配置的 API。暂不含图片和 PDF 翻译。
+- **工作区页面**（弹窗 → 打开工作区）：用多个已配置的模型并排翻译文字并可请求 AI 释义；历史、收藏、翻译风格、术语库（CSV 导入导出）；文档（txt、md、html、docx、带文字层的 PDF）与字幕（srt、vtt）后台翻译，带阅读器和下载；图片、图文集翻译与扫描版 PDF 阅读使用本机文字识别（OCR）。无需账号、没有后端：数据保存在浏览器（IndexedDB），只有识别或提取出的文字会发送到你配置的 API。详见 [docs/WORKSPACE-IMAGE-OCR.md](docs/WORKSPACE-IMAGE-OCR.md)。
 - **键盘快捷键**：`Alt+T` 翻译 / 还原页面，`Alt+M` 切换双语 / 替换模式（快捷键可在浏览器设置中自定义）
 - **站点规则**：在设置中逐站配置模式、目标语言、自动翻译或永不翻译；自动翻译会明确请求该站权限
 - **批量请求**：可配置并发数与每批片段数，连续失败时自适应缩小批量
 - **自定义 HTTP 请求头**：仅保存在当前设备；API Key 的 `Authorization` 优先
-- **导出 / 导入**：统一保存和恢复全部设置、凭据、规则快照、有效缓存、引导状态和工作区数据（历史、收藏、风格、术语库、文档），导出前明确提示敏感数据
+- **导出 / 导入**：统一保存和恢复全部设置、凭据、规则快照、有效缓存、引导状态和工作区数据（历史、收藏、风格、术语库、文档，不含图片），导出前明确提示敏感数据
 - **界面语言**：英语、简体中文、繁體中文、俄语、西班牙语、法语
 - **目标语言**：简体中文、English、Русский、Español、Français
 

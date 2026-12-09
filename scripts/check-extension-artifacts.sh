@@ -47,6 +47,15 @@ while IFS= read -r -d '' manifest; do
   fi
 done < <(find "${OUTPUT_DIR}" -type f -name 'manifest.json' -print0)
 
+# The OCR runtime only needs wasm compilation: no eval, and no remote script source.
+while IFS= read -r -d '' manifest; do
+  if ! grep -E "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" "${manifest}" >/dev/null 2>&1 \
+    || grep -E "'unsafe-eval'|script-src[^;\"]*https?:" "${manifest}" >/dev/null 2>&1; then
+    echo "[check-artifacts] unexpected extension_pages CSP in manifest: ${manifest}" >&2
+    FOUND=1
+  fi
+done < <(find "${OUTPUT_DIR}" -type f -name 'manifest.json' -print0)
+
 if [[ "${FOUND}" -ne 0 ]]; then
   echo "[check-artifacts] FAILED" >&2
   exit 1
