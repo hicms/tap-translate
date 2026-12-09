@@ -99,7 +99,7 @@ export function DataPanel({ onImport, onSynced, report, dirty, settingsVersion }
       <h3>{t('sectionCache')}</h3><p className="hint">{t('cacheHint')}</p>
       <Button id="clearCacheBtn" isDisabled={blocked} label={t('clearCache')} onClick={() => setConfirmation('cache')} />
     </div>
-    <ul className="privacy-list">{['privacyTextDestination', 'privacySecretsLocal', 'privacyNoCloud'].map(key => <li key={key}>{t(key)}</li>)}</ul>
+    <ul className="privacy-list">{['privacyTextDestination', 'privacyWorkspaceLocal', 'privacySecretsLocal', 'privacyNoCloud'].map(key => <li key={key}>{t(key)}</li>)}</ul>
     <ImportPreview value={preview?.value ?? null} source={preview?.source} expiredCacheCount={preview?.expired} undo={preview?.undo}
       blocked={blocked} onCancel={() => setPreview(null)} onConfirm={confirmImport} />
     <Dialog id="dataConfirmDialog" title={t(confirmation === 'cache' ? 'clearCache' : 'exportSettings')}
