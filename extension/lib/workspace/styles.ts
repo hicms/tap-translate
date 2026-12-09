@@ -17,7 +17,7 @@ export interface StyleItem {
   builtin: boolean;
 }
 
-interface StoredStyle {
+export interface StoredStyle {
   id: string;
   name: string;
   emoji: string;

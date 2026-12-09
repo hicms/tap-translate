@@ -156,6 +156,20 @@ describe('GitHub sync panel', () => {
     expect(container.querySelector('#syncHistory')).toBeNull();
   });
 
+  it('names styles, glossaries and favorites in the history and warns about data left out for size', async () => {
+    await mount({ enabled: true, login: 'octo', lastSyncAt: 1, history: [
+      { at: 1_700_000_000_000, changes: [
+        { op: 'upload', kind: 'style', label: 'Pirate' }, { op: 'download', kind: 'glossary', label: 'Terms' }, { op: 'upload', kind: 'favorites' },
+      ] },
+    ], skipped: [{ kind: 'glossary', label: 'Huge' }, { kind: 'favorites' }] });
+    const row = container.querySelector('#syncHistory li')!.textContent ?? '';
+    expect(row).toContain('syncOpUpload: syncKindStyle:Pirate, syncKindFavorites');
+    expect(row).toContain('syncOpDownload: syncKindGlossary:Terms');
+    const status = container.querySelector('#syncStatus')!.textContent ?? '';
+    expect(status).toContain('syncSkippedGlossary:Huge');
+    expect(status).toContain('syncSkippedFavorites');
+  });
+
   it('asks to sign in again after GitHub rejected the token instead of claiming success', async () => {
     await mount({ enabled: true, login: 'octo', failure: 'AUTH', lastSyncAt: 1 });
     expect(container.querySelector('#syncStatus')?.textContent).toContain('syncFailureAUTH');

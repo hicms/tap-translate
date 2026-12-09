@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { exportCacheSnapshot, parseCacheSnapshot, replaceCacheSnapshot } from '../cache';
 import { siteProfiles } from '../sites';
 import { siteProfilesSchema } from '../sites/snapshot';
+import {
+  exportWorkspaceSnapshot, parseWorkspaceSnapshot, replaceWorkspaceSnapshot, workspaceAvailable, type WorkspaceSnapshot,
+} from '../workspace/snapshot';
 import { createDefaultSettings, DEFAULT_INPUT_TRANSLATE, SETTINGS_SCHEMA_VERSION, validateSettings } from './schema';
 import { getSettings, saveSettings } from './storage';
 import { prepareSettingsImport } from './transfer';
@@ -29,6 +32,8 @@ const envelopeSchema = z.object({
   extensionVersion: z.string().min(1),
   settings: z.record(z.unknown()),
   cache: z.unknown(),
+  // Absent in backups made before the workspace existed; restoring those leaves the workspace as it is.
+  workspace: z.unknown().optional(),
   onboarding: onboardingSchema,
   permissions: z.object({
     origins: z.array(originSchema).max(2000),
@@ -36,9 +41,10 @@ const envelopeSchema = z.object({
   }).strict(),
 }).strict();
 
-export interface FullBackup extends Omit<z.infer<typeof envelopeSchema>, 'settings' | 'cache'> {
+export interface FullBackup extends Omit<z.infer<typeof envelopeSchema>, 'settings' | 'cache' | 'workspace'> {
   settings: Settings;
   cache: ReturnType<typeof parseCacheSnapshot>;
+  workspace?: WorkspaceSnapshot;
 }
 
 function assertSnapshot(value: unknown, normalized: unknown, path = 'settings'): void {
@@ -78,7 +84,11 @@ export function parseFullBackup(raw: unknown): FullBackup {
   }
   settings.builtinSiteProfiles = siteProfilesSchema.parse(envelope.settings.builtinSiteProfiles);
   assertSnapshot(envelope.settings, settings);
-  return { ...envelope, settings, cache: parseCacheSnapshot(envelope.cache) };
+  const { workspace, ...rest } = envelope;
+  return {
+    ...rest, settings, cache: parseCacheSnapshot(envelope.cache),
+    ...(workspace === undefined ? {} : { workspace: parseWorkspaceSnapshot(workspace) }),
+  };
 }
 
 export type PreparedImport = { kind: 'settings'; settings: Partial<Settings> } | { kind: 'backup'; backup: FullBackup };
@@ -96,11 +106,15 @@ export function parseImportFile(text: string): PreparedImport {
 
 export async function createFullBackup(): Promise<FullBackup> {
   const before = await readBackupState();
-  const [state, cache] = await Promise.all([readBackupState(), exportCacheSnapshot()]);
+  // The workspace is copied in one transaction, so it is left out of the fingerprint: translating a document
+  // while exporting must not make every export fail with CHANGED.
+  const [state, cache, workspace] = await Promise.all([
+    readBackupState(), exportCacheSnapshot(), workspaceAvailable() ? exportWorkspaceSnapshot() : undefined,
+  ]);
   const backup = parseFullBackup({
     format: FORMAT, version: 1, createdAt: new Date().toISOString(),
     extensionVersion: chrome.runtime.getManifest().version,
-    ...state, cache,
+    ...state, cache, ...(workspace ? { workspace } : {}),
   });
   const signatures = await Promise.all([before, backup, await readBackupState()].map(value => stateFingerprint(value)));
   if (signatures.some(value => value !== signatures[0])) throw new BackupError('CHANGED');
@@ -141,6 +155,7 @@ export class BackupRestoreError extends Error {
 /** Call directly from the confirmation click: permissions.request needs a user gesture. */
 export async function restoreFullBackup(backup: FullBackup, options: RestoreOptions = {}): Promise<Settings> {
   const origins = backup.permissions.origins;
+  if (backup.workspace && !workspaceAvailable()) throw new Error('Workspace storage is unavailable; no data changed');
   if (origins.length && !(await chrome.permissions.request({ origins }))) throw new Error('Backup permissions were not granted; no data changed');
   return withDataTransferLock(async () => {
     if (options.expectedFingerprint && options.expectedFingerprint !== await restoreFingerprint()) throw new BackupError('CHANGED');
@@ -155,11 +170,12 @@ export async function restoreFullBackup(backup: FullBackup, options: RestoreOpti
 }
 
 async function applyFullBackup(backup: FullBackup, before: FullBackup, previousSettings: Settings): Promise<Settings> {
-  const { cache: previousCache, onboarding: previousOnboarding } = before;
+  const { cache: previousCache, onboarding: previousOnboarding, workspace: previousWorkspace } = before;
   try {
     const saved = await saveSettings(backup.settings);
     await replaceOnboardingSnapshot(backup.onboarding);
     await replaceCacheSnapshot(parseCacheSnapshot(backup.cache));
+    if (backup.workspace) await replaceWorkspaceSnapshot(backup.workspace);
     return saved;
   } catch (failure) {
     const rollbackFailures: unknown[] = [];
@@ -167,6 +183,7 @@ async function applyFullBackup(backup: FullBackup, before: FullBackup, previousS
       () => saveSettings(previousSettings),
       () => replaceOnboardingSnapshot(previousOnboarding),
       () => replaceCacheSnapshot(previousCache),
+      async () => { if (backup.workspace && previousWorkspace) await replaceWorkspaceSnapshot(previousWorkspace); },
     ]) {
       try { await restore(); } catch (error) { rollbackFailures.push(error); }
     }

@@ -6,28 +6,7 @@ import {
 } from '../lib/sync/cloud-sync';
 import { SYNC_GIST_DESCRIPTION, SyncGist } from '../lib/sync/gist-store';
 import { FakeSyncGitHub } from './helpers/sync-github';
-import { mockChromeStorage } from './helpers/settings-storage';
-
-/** One browser profile: its own storage and alarms, its own GitHub token. */
-class Device {
-  private local: Record<string, unknown> = {};
-  private storage?: ReturnType<typeof mockChromeStorage>;
-  alarms = new Map<string, unknown>();
-  constructor(readonly token: string) {}
-  use(): void {
-    if (this.storage) this.local = Object.fromEntries(this.storage.local);
-    this.storage = mockChromeStorage({ local: this.local });
-    Object.assign(chrome, {
-      runtime: {},
-      permissions: { contains: vi.fn(async () => true), request: vi.fn(async () => true) },
-      alarms: {
-        get: vi.fn(async (name: string) => this.alarms.get(name)),
-        create: vi.fn(async (name: string, info: unknown) => { this.alarms.set(name, info); }),
-        clear: vi.fn(async (name: string) => this.alarms.delete(name)),
-      },
-    });
-  }
-}
+import { Device } from './helpers/sync-device';
 
 function provider(overrides: Record<string, unknown> = {}) {
   return { ...createDefaultSettings().providers[0]!, apiKey: 'sk-secret-key', customHeaders: { Authorization: 'Bearer header-secret' }, ...overrides };

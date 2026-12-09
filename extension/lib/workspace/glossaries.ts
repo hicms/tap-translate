@@ -32,9 +32,9 @@ export interface GlossaryEntry {
   createdAt: number;
 }
 
-interface StoredGlossary extends Omit<Glossary, 'entryCount'> {}
+export interface StoredGlossary extends Omit<Glossary, 'entryCount'> {}
 
-interface StoredEntry extends GlossaryEntry {
+export interface StoredEntry extends GlossaryEntry {
   /** Lowercased source, unique within a glossary. */
   srcKey: string;
 }

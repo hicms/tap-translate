@@ -72,8 +72,16 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
   const signedIn = Boolean(status?.enabled);
   const needsSignIn = status !== null && (!signedIn || status.failure === 'AUTH' || status.failure === 'PERMISSION');
   const history = status?.history ?? [];
-  const changeLabel = (change: SyncChange) => change.kind === 'active' ? t('syncKindActive')
-    : change.kind === 'rule' ? t('syncKindRule', [change.label ?? '']) : change.label ?? '';
+  const changeLabel = (change: SyncChange) => {
+    switch (change.kind) {
+      case 'active': return t('syncKindActive');
+      case 'rule': return t('syncKindRule', [change.label ?? '']);
+      case 'style': return t('syncKindStyle', [change.label ?? '']);
+      case 'glossary': return t('syncKindGlossary', [change.label ?? '']);
+      case 'favorites': return t('syncKindFavorites');
+      default: return change.label ?? '';
+    }
+  };
   const lastSync = status?.lastSyncAt ? t('syncLastSync', [new Date(status.lastSyncAt).toLocaleString(locale)]) : t('syncNeverSynced');
 
   return <div className="data-block sync-panel" id="syncPanel" aria-busy={busy}>
@@ -85,6 +93,8 @@ export function SyncPanel({ dirty, disabled, onSynced, report }: {
       {signedIn ? <p className="hint">{lastSync}</p> : null}
       {signedIn ? <p className="hint" id="syncAutoHint">{t('syncAutoHint')}</p> : null}
       {status.failure ? <p className="sync-error">{t(`syncFailure${status.failure}`)}</p> : null}
+      {signedIn ? status.skipped?.map(skip => <p className="hint" key={skip.kind + (skip.label ?? '')}>
+        {skip.kind === 'glossary' ? t('syncSkippedGlossary', [skip.label ?? '']) : t('syncSkippedFavorites')}</p>) : null}
     </div> : null}
     {signedIn ? <section className="sync-history" id="syncHistory" aria-label={t('syncHistoryTitle')}>
       <h4>{t('syncHistoryTitle')}</h4>

@@ -10,7 +10,7 @@ export const backupLabels: Record<string, string> = {
   builtinSiteProfiles: 'backupBuiltinRules', mode: 'translationMode', maxConcurrent: 'maxConcurrent',
   batchSize: 'batchSize', maxUnitChars: 'maxUnitChars', customHeaders: 'customHeaders', siteRules: 'sectionSites',
   providers: 'translationServices', activeProviderId: 'defaultModel', modelParameters: 'modelParameters',
-  onboarding: 'gistOnboarding', permissions: 'gistPermissions',
+  onboarding: 'gistOnboarding', permissions: 'gistPermissions', workspace: 'backupWorkspace',
 };
 
 export function ImportPreview({ value, source, expiredCacheCount = 0, undo, blocked, onCancel, onConfirm }: {
@@ -28,6 +28,8 @@ export function ImportPreview({ value, source, expiredCacheCount = 0, undo, bloc
       <p>{t('backupCounts', [value.backup.settings.providers.length, value.backup.settings.siteRules.length,
         value.backup.settings.siteContentRules.length, (value.backup.settings.builtinSiteProfiles ?? siteProfiles).length,
         Object.keys(value.backup.cache).length])}</p>
+      {value.backup.workspace ? <p>{t('backupWorkspaceCounts', [value.backup.workspace.history.length,
+        value.backup.workspace.favorites.length, value.backup.workspace.glossaries.length, value.backup.workspace.docs.length])}</p> : null}
       <p>{t('backupCreated', [value.backup.createdAt, value.backup.extensionVersion])}</p>
       {expiredCacheCount > 0 ? <p>{t('gistExpiredCache', [expiredCacheCount])}</p> : null}
       <p>{t('backupPermissionHint')}</p>

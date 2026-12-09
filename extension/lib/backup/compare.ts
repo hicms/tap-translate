@@ -31,5 +31,7 @@ export function changedGroups(local: FullBackup, remote: FullBackup): string[] {
   if (canonical(local.onboarding) !== canonical(remote.onboarding)) changed.push('onboarding');
   if (canonical([...local.permissions.origins].sort()) !== canonical([...remote.permissions.origins].sort())
     || canonical([...local.permissions.permissions].sort()) !== canonical([...remote.permissions.permissions].sort())) changed.push('permissions');
+  // A backup without a workspace part leaves the workspace alone, so it differs in nothing.
+  if (remote.workspace && canonical(local.workspace ?? null) !== canonical(remote.workspace)) changed.push('workspace');
   return changed;
 }

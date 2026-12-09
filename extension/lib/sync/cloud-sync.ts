@@ -3,6 +3,10 @@ import { BackupError } from '../backup/errors';
 import { getSettings, saveSettings } from '../settings/storage';
 import { SyncGist } from './gist-store';
 import { ACTIVE_ITEM, localItems, PROVIDER_PREFIX, RULE_PREFIX, settingsFromItems, type SyncItems } from './items';
+import {
+  applyWorkspaceItems, FAVORITES_PREFIX, GLOSSARY_PREFIX, isWorkspaceItem, mergeWorkspaceConflict, readWorkspaceItems,
+  STYLE_PREFIX, type SyncSkip,
+} from './workspace-items';
 
 const STATE_KEY = 'tapTranslateCloudSync';
 const LOCK_NAME = 'tap-translate-cloud-sync';
@@ -18,7 +22,7 @@ const HISTORY_LIMIT = 10;
 const CHANGES_PER_RECORD = 30;
 
 export type SyncOp = 'upload' | 'download' | 'removeCloud' | 'removeLocal';
-export interface SyncChange { op: SyncOp; kind: 'provider' | 'active' | 'rule'; label?: string }
+export interface SyncChange { op: SyncOp; kind: 'provider' | 'active' | 'rule' | 'style' | 'glossary' | 'favorites'; label?: string }
 /** One sync that moved something: what went to the cloud and what came back. */
 export interface SyncRecord { at: number; changes: SyncChange[]; more?: number }
 
@@ -36,6 +40,8 @@ interface CloudSyncState {
   /** Consecutive syncs refused with 403 while the token still looked valid. */
   forbidden?: number;
   history?: SyncRecord[];
+  /** Workspace data left out of the last sync because it did not fit in a gist file. */
+  skipped?: SyncSkip[];
 }
 
 export interface CloudSyncStatus {
@@ -44,6 +50,7 @@ export interface CloudSyncStatus {
   lastSyncAt?: number;
   failure?: CloudSyncFailure;
   history?: SyncRecord[];
+  skipped?: SyncSkip[];
 }
 
 async function readState(): Promise<CloudSyncState> {
@@ -99,6 +106,15 @@ function describeChange(op: SyncOp, name: string, value: unknown): SyncChange | 
     return { op, kind: 'provider', label: typeof label === 'string' && label ? label : name.slice(PROVIDER_PREFIX.length) };
   }
   if (name.startsWith(RULE_PREFIX)) return { op, kind: 'rule', label: name.slice(RULE_PREFIX.length) };
+  if (name.startsWith(STYLE_PREFIX)) {
+    const label = (value as { name?: unknown } | undefined)?.name;
+    return { op, kind: 'style', label: typeof label === 'string' && label ? label : name.slice(STYLE_PREFIX.length) };
+  }
+  if (name.startsWith(GLOSSARY_PREFIX)) {
+    const label = (value as { g?: { name?: unknown } } | undefined)?.g?.name;
+    return { op, kind: 'glossary', label: typeof label === 'string' && label ? label : name.slice(GLOSSARY_PREFIX.length) };
+  }
+  if (name.startsWith(FAVORITES_PREFIX)) return { op, kind: 'favorites' };
   return undefined;
 }
 
@@ -139,13 +155,17 @@ async function reconcileLocked(state: CloudSyncState): Promise<void> {
   const pushChanges: SyncChange[] = [];
   const note = (list: SyncChange[], op: SyncOp, name: string, value: unknown) => {
     const change = describeChange(op, name, value);
-    if (change) list.push(change);
+    // Favorites are spread over several files; the history names them once.
+    if (change && !(change.kind === 'favorites' && list.some((item) => item.kind === 'favorites' && item.op === op))) list.push(change);
   };
 
   const settings = await getSettings();
-  const local = localItems(settings);
+  const workspace = await readWorkspaceItems();
+  const local = new Map([...localItems(settings), ...(workspace?.items ?? [])]);
   const names = new Set([...local.keys(), ...cloud.keys(), ...Object.keys(base)]);
   for (const name of names) {
+    // Workspace data that cannot be read, or is too big for a gist file, sits this round out untouched.
+    if (isWorkspaceItem(name) && (!workspace || workspace.skippedNames.has(name))) continue;
     const localValue = local.get(name);
     const cloudValue = cloud.get(name);
     const localHash = localValue === undefined ? '' : await itemHash(localValue);
@@ -155,9 +175,23 @@ async function reconcileLocked(state: CloudSyncState): Promise<void> {
     const remoteChanged = cloudHash !== seen.c;
     if (!localChanged && !remoteChanged) continue;
 
-    if (sameValue(cloudValue, localValue)) {
+    const same = sameValue(cloudValue, localValue);
+    const merged = !same && localChanged && remoteChanged ? mergeWorkspaceConflict(name, localValue, cloudValue) : undefined;
+    if (same) {
       if (localValue === undefined) delete nextBase[name];
       else nextBase[name] = { l: localHash, c: cloudHash };
+    } else if (merged !== undefined) {
+      const mergedHash = await itemHash(merged);
+      if (!sameValue(merged, localValue)) {
+        pulls.set(name, merged);
+        pulled.add(name);
+        note(pullChanges, 'download', name, merged);
+      }
+      if (!sameValue(merged, cloudValue)) {
+        writes.set(name, merged);
+        note(pushChanges, 'upload', name, merged);
+      }
+      nextBase[name] = { l: pulled.has(name) ? '' : mergedHash, c: mergedHash };
     } else if (remoteChanged) {
       pulls.set(name, cloudValue);
       pulled.add(name);
@@ -174,20 +208,29 @@ async function reconcileLocked(state: CloudSyncState): Promise<void> {
     }
   }
 
-  if (pulled.size) {
-    const merged = new Map(local);
-    for (const name of pulled) {
-      const value = pulls.get(name);
-      if (value === undefined) merged.delete(name);
-      else merged.set(name, value);
-    }
-    const saved = await saveSettings(settingsFromItems(merged, settings), { fromSync: true });
-    const after = localItems(saved);
-    for (const name of pulled) {
+  // What a pull really left on this device is what the next sync compares against the cloud.
+  const rebase = async (names: string[], after: SyncItems) => {
+    for (const name of names) {
       const value = after.get(name);
       if (value === undefined && nextBase[name]!.c === '') delete nextBase[name];
       else nextBase[name] = { l: value === undefined ? '' : await itemHash(value), c: nextBase[name]!.c };
     }
+  };
+  const settingsPulled = [...pulled].filter((name) => !isWorkspaceItem(name));
+  const workspacePulled = [...pulled].filter(isWorkspaceItem);
+  if (settingsPulled.length) {
+    const applied = new Map(local);
+    for (const name of settingsPulled) {
+      const value = pulls.get(name);
+      if (value === undefined) applied.delete(name);
+      else applied.set(name, value);
+    }
+    const saved = await saveSettings(settingsFromItems(applied, settings), { fromSync: true });
+    await rebase(settingsPulled, localItems(saved));
+  }
+  if (workspacePulled.length) {
+    await applyWorkspaceItems(new Map(workspacePulled.map((name) => [name, pulls.get(name)])));
+    await rebase(workspacePulled, (await readWorkspaceItems())?.items ?? new Map());
   }
   try {
     if (writes.size || removes.length) await store.update(gistId, writes, removes);
@@ -198,6 +241,7 @@ async function reconcileLocked(state: CloudSyncState): Promise<void> {
   }
   await writeState({
     ...state, gistId, base: nextBase, lastSyncAt: Date.now(), failure: undefined, forbidden: undefined,
+    skipped: workspace?.skipped.length ? workspace.skipped : undefined,
     history: withHistory(state.history, [...pullChanges, ...pushChanges]),
   });
 }
@@ -274,6 +318,6 @@ export function signOutCloudSync({ deleteCloud = false }: { deleteCloud?: boolea
 }
 
 export async function cloudSyncStatus(): Promise<CloudSyncStatus> {
-  const { enabled, login, lastSyncAt, failure, history } = await readState();
-  return { enabled, login, lastSyncAt, failure, history };
+  const { enabled, login, lastSyncAt, failure, history, skipped } = await readState();
+  return { enabled, login, lastSyncAt, failure, history, skipped };
 }
