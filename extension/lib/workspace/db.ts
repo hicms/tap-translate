@@ -20,6 +20,12 @@ const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
     // Keyed by document and position, so one key range reads a whole document in order.
     db.createObjectStore('docParagraphs', { keyPath: ['docId', 'idx'] });
   },
+  (db) => {
+    db.createObjectStore('graphics', { keyPath: 'id' });
+    db.createObjectStore('graphicPages', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+    // Pixels live apart from the page records, so listing pages never loads them.
+    db.createObjectStore('graphicImages', { keyPath: 'pageId' });
+  },
 ];
 
 export const WORKSPACE_DB_VERSION = MIGRATIONS.length;

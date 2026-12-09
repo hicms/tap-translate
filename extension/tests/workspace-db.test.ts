@@ -10,7 +10,8 @@ describe('workspace database', () => {
     const db = await openWorkspaceDb(freshName());
     expect(db.version).toBe(WORKSPACE_DB_VERSION);
     expect([...db.objectStoreNames].sort()).toEqual([
-      'docParagraphs', 'docs', 'favorites', 'glossaries', 'glossaryEntries', 'history', 'styles',
+      'docParagraphs', 'docs', 'favorites', 'glossaries', 'glossaryEntries', 'graphicImages', 'graphicPages', 'graphics',
+      'history', 'styles',
     ]);
     const tx = db.transaction(['history', 'glossaryEntries'], 'readonly');
     expect([...tx.objectStore('history').indexNames].sort()).toEqual(['createdAt', 'type']);
@@ -52,7 +53,7 @@ describe('workspace database', () => {
 
     const upgraded = await openWorkspaceDb(name);
     expect(upgraded.version).toBe(WORKSPACE_DB_VERSION);
-    expect([...upgraded.objectStoreNames]).toEqual(expect.arrayContaining(['docs', 'docParagraphs', 'history']));
+    expect([...upgraded.objectStoreNames]).toEqual(expect.arrayContaining(['docs', 'docParagraphs', 'graphics', 'graphicPages', 'graphicImages', 'history']));
     const kept = await transact(upgraded, 'history', 'readonly', (tx) => request(tx.objectStore('history').get('h1')));
     expect(kept).toEqual({ id: 'h1', type: 'text', createdAt: 1 });
     upgraded.close();

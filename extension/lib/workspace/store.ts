@@ -3,6 +3,7 @@
 import { workspaceDb } from './db';
 import { createDocsRepo } from './docs';
 import { createGlossariesRepo } from './glossaries';
+import { createGraphicsRepo } from './graphics';
 import { createFavoritesRepo, createHistoryRepo } from './history';
 import { createStylesRepo } from './styles';
 
@@ -13,6 +14,7 @@ export function createWorkspaceStore(getDb: () => Promise<IDBDatabase> = workspa
     styles: createStylesRepo(getDb),
     glossaries: createGlossariesRepo(getDb),
     docs: createDocsRepo(getDb),
+    graphics: createGraphicsRepo(getDb),
   };
 }
 

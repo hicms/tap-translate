@@ -6,14 +6,13 @@ import { isAbortError, toUserFacingError } from '../errors';
 import type { Settings } from '../types';
 import type { translateInWorkspace } from './client';
 import type { DocParagraph, DocRecord } from './docs';
-import { WorkspaceDataError } from './errors';
+import { whenMissing } from './errors';
 import { resolveEngineOrDefault, type WorkspaceEngine } from './engine';
 import { pickGlossary, type GlossaryPair } from './prompt';
+import { sleepUnlessAborted, withRetries, type Sleep } from './retry';
 import type { WorkspaceStore } from './store';
 
 export const DOC_PARALLEL = 3;
-const RETRIES = 2;
-const RETRY_DELAY_MS = 1500;
 
 export type ParagraphRequest = Parameters<typeof translateInWorkspace>[0];
 
@@ -22,25 +21,9 @@ export interface DocQueueDeps {
   getSettings: () => Promise<Settings>;
   translate: (request: ParagraphRequest, signal: AbortSignal) => Promise<string>;
   hasPermission: (apiBases: string[]) => Promise<boolean>;
-  sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+  sleep?: Sleep;
   parallel?: number;
 }
-
-function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
-  });
-}
-
-/** A style or glossary deleted since the document was started simply stops applying. */
-const whenMissing = <T,>(fallback: T) => (error: unknown): T => {
-  if (error instanceof WorkspaceDataError && error.code === 'notFound') return fallback;
-  throw error;
-};
 
 const MARKDOWN_PREFIX = /^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)*/;
 
@@ -63,7 +46,7 @@ export function restoreMarkdown(translated: string, prefixes: readonly string[])
 
 export function createDocQueue(deps: DocQueueDeps) {
   const { store } = deps;
-  const sleep = deps.sleep ?? defaultSleep;
+  const sleep = deps.sleep ?? sleepUnlessAborted;
   const parallel = deps.parallel ?? DOC_PARALLEL;
   /** Stops of the documents being worked on, so a page can cut one short (removed, restarted). */
   const running = new Map<string, AbortController>();
@@ -82,17 +65,8 @@ export function createDocQueue(deps: DocQueueDeps) {
       entries: pickGlossary(context.entries, text), stream: false,
       providerId: engine.providerId, modelId: engine.modelId,
     };
-    for (let attempt = 0; ; attempt++) {
-      try {
-        const result = await deps.translate(request, signal);
-        return markdown ? restoreMarkdown(result, markdown.prefixes) : result;
-      } catch (error) {
-        if (signal.aborted || isAbortError(error)) throw error;
-        if (attempt >= RETRIES || !toUserFacingError(error).retryable) throw error;
-        await sleep(RETRY_DELAY_MS * (attempt + 1), signal);
-        if (signal.aborted) throw error;
-      }
-    }
+    const result = await withRetries(() => deps.translate(request, signal), signal, sleep);
+    return markdown ? restoreMarkdown(result, markdown.prefixes) : result;
   }
 
   async function process(doc: DocRecord): Promise<void> {

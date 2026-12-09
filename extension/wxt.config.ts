@@ -38,6 +38,8 @@ export default defineConfig({
     host_permissions: ['http://localhost/*', 'http://127.0.0.1/*', 'http://[::1]/*'],
     // Remote hosts must be HTTPS. Loopback HTTP is covered by host_permissions.
     optional_host_permissions: ['https://*/'],
+    // WebAssembly for the on-device text recognition (ONNX Runtime) only; no remote or eval-able script is allowed.
+    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
     commands: {
       'toggle-translate': {
         suggested_key: { default: 'Alt+T' },

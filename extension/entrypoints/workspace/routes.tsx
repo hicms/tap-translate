@@ -54,6 +54,13 @@ export const WORKSPACE_PAGES: WorkspacePage[] = [
     Page: lazy(() => import('./pages/subtitle')),
   },
   {
+    group: 'translate',
+    path: '/image',
+    labelKey: 'navImage',
+    illustration: 'tab-image',
+    Page: lazy(() => import('./pages/image')),
+  },
+  {
     group: 'library',
     path: '/history',
     labelKey: 'navHistory',
@@ -83,7 +90,10 @@ export const WORKSPACE_PAGES: WorkspacePage[] = [
   },
 ];
 
+const ImagePage = lazy(() => import('./pages/image'));
+
 export const DETAIL_PAGES: DetailPage[] = [
+  { path: '/image/:id', parent: '/image', Page: ImagePage },
   { path: '/read/:id', parent: '/doc', Page: lazy(() => import('./pages/reader')) },
 ];
 

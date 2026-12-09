@@ -4,16 +4,11 @@ import dictionary from './dict.txt?raw';
 import type { OcrResult } from './engine';
 import type { RgbImage } from './image';
 import { loadModels, ModelError, type ModelStorage, type OcrModelSpec } from './models';
-import type { OcrRequest, OcrResponse, OcrWorkerErrorCode } from './worker-protocol';
+import { OcrClientError } from './client-error';
+import type { OcrRequest, OcrResponse } from './worker-protocol';
 
-export type OcrClientErrorCode = OcrWorkerErrorCode | 'missing' | 'aborted' | 'init';
-
-export class OcrClientError extends Error {
-  constructor(readonly code: OcrClientErrorCode, detail = '') {
-    super(detail ? `ocr: ${code}: ${detail}` : `ocr: ${code}`);
-    this.name = 'OcrClientError';
-  }
-}
+export { OcrClientError };
+export type { OcrClientErrorCode } from './client-error';
 
 export interface WorkerLike {
   postMessage(message: OcrRequest, transfer?: Transferable[]): void;
@@ -29,8 +24,6 @@ export interface RecognizeRunOptions {
   onProgress?: (done: number, total: number) => void;
 }
 
-const defaultWorker = (): WorkerLike => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-
 export class OcrClient {
   private worker: WorkerLike | null = null;
   private starting: Promise<WorkerLike> | null = null;
@@ -39,7 +32,7 @@ export class OcrClient {
 
   constructor(
     private readonly storage: ModelStorage,
-    private readonly createWorker: () => WorkerLike = defaultWorker,
+    private readonly createWorker: () => WorkerLike,
     private readonly specs?: readonly OcrModelSpec[],
   ) {}
 

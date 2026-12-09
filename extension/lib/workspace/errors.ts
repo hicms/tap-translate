@@ -22,3 +22,9 @@ export function requireText(value: unknown, field: string, max: number, options:
   if (!text.trim() || text.length > max) throw new WorkspaceDataError('invalid', field);
   return text;
 }
+
+/** A `catch` handler for lookups whose record may have been deleted since it was chosen: it answers `fallback` then and rethrows anything else. */
+export const whenMissing = <T,>(fallback: T) => (error: unknown): T => {
+  if (error instanceof WorkspaceDataError && error.code === 'notFound') return fallback;
+  throw error;
+};
