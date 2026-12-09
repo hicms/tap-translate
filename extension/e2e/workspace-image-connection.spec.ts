@@ -3,6 +3,7 @@ import path from 'node:path';
 import { seedSettings } from './helpers/ext-control';
 import { extTest, expectExt as expect } from './helpers/ext-fixture';
 import { startMockServer, type MockServer } from './helpers/mock-server';
+import { makeScanPdf } from '../tests/helpers/make-scan-pdf';
 
 const MODEL_DIR = process.env.TAP_TRANSLATE_OCR_MODEL_DIR ?? path.resolve(process.cwd(), '../../tap-desktop/crates/core/assets/ppocr');
 
@@ -19,7 +20,7 @@ const test = extTest.extend<{ mock: MockServer }>({
 });
 
 // The recognition model is served from disk in place of huggingface.co; the real size and SHA-256 checks still apply.
-test('an image is read by the in-browser model, translated, saved and downloaded', async ({ extContext, extensionId, mock }) => {
+test('images, image sets and scanned PDFs are read by the in-browser model and translated', async ({ extContext, extensionId, mock }) => {
   test.setTimeout(180_000);
   const files: Record<string, string> = { 'PP-OCRv6_small_det_onnx': 'det.onnx', 'PP-OCRv6_small_rec_onnx': 'rec.onnx' };
   let modelRequests = 0;
@@ -108,6 +109,33 @@ test('an image is read by the in-browser model, translated, saved and downloaded
   expect(bytes.subarray(0, 2).toString()).toBe('PK');
   expect(bytes.includes('trip1_001.png')).toBe(true);
   expect(bytes.includes('trip1_002.png')).toBe(true);
+
+  // A scanned PDF has no text layer: its page is drawn by pdf.js and read by the same model.
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 260;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 900, 260);
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 72px Arial, sans-serif';
+    ctx.fillText('Hello world', 60, 150);
+    return canvas.toDataURL('image/jpeg', 0.95);
+  });
+  await page.getByRole('link', { name: 'Docs' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'scan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(makeScanPdf(Buffer.from(jpeg.split(',')[1], 'base64'), 900, 260)),
+  });
+  await page.getByRole('button', { name: 'Read with text recognition' }).click();
+  await expect(page.getByText('Paragraphs: 1')).toBeVisible({ timeout: 90_000 });
+  if (qa) await page.screenshot({ path: path.join(qa, 'workspace-doc-scan.png') });
+  await page.getByRole('button', { name: 'Start translating' }).click();
+  await expect(page.getByText('Done', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open', exact: true }).first().click();
+  await expect(page.getByText('译:Hello world')).toBeVisible();
   expect(modelRequests).toBe(2);
   expect(errors).toEqual([]);
 });

@@ -208,7 +208,16 @@ export async function parseDocument(bytes: Uint8Array, filename: string): Promis
       paragraphs = parsePlain(text, ext === 'md');
     }
   }
+  return assemble(ext, title, paragraphs);
+}
+
+function assemble(ext: DocExt, title: string, paragraphs: ParsedParagraph[]): ParsedDocument {
   const ready = ensureParagraphs(paragraphs);
   const sample = ready.filter((paragraph) => !paragraph.skip).map((paragraph) => paragraph.src).join('\n').slice(0, DETECT_SAMPLE_CHARS);
   return { title, ext, paragraphs: ready, sample };
+}
+
+/** A PDF whose text was read from page images instead of its text layer. */
+export function documentFromScan(filename: string, paragraphs: ParsedParagraph[]): ParsedDocument {
+  return assemble('pdf', stemOf(filename) || filename, paragraphs);
 }

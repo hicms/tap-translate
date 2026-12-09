@@ -85,11 +85,11 @@ export function paragraphsFromLines(lines: readonly PdfLine[]): string[] {
 }
 
 // The legacy build bundles the polyfills (for example Uint8Array.toHex) that older browsers lack.
-type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
+export type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 let loading: Promise<PdfJs> | null = null;
 
 /** pdf.js and its worker are only fetched when a PDF is opened. */
-function loadPdfJs(): Promise<PdfJs> {
+export function loadPdfJs(): Promise<PdfJs> {
   loading ??= (async () => {
     const [pdfjs, worker] = await Promise.all([
       import('pdfjs-dist/legacy/build/pdf.mjs'),

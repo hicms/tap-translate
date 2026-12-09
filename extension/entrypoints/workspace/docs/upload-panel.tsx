@@ -13,8 +13,10 @@ import { parseDocument } from '../../../lib/workspace/doc-parse';
 import type { DocRecord } from '../../../lib/workspace/docs';
 import { detectLang } from '../../../lib/workspace/languages';
 import type { WorkspaceKey } from '../../../lib/workspace/messages';
+import { useErrorText } from '../use-error-text';
 import { useWorkspaceText } from '../use-text';
 import { DocOptions } from './doc-options';
+import { ScanReader } from './scan-reader';
 import { useDocActions } from './doc-actions';
 import { otherLanguage, useDocOptions } from './use-doc-options';
 
@@ -44,6 +46,12 @@ interface Picked {
   parsed: ParsedDocument;
 }
 
+/** A PDF with no text layer, waiting for the user to choose to read it with text recognition. */
+interface Scan {
+  file: File;
+  bytes: Uint8Array;
+}
+
 /** Choose a file, check it, pick the options and start it; the file is read in the page and never leaves the browser until the model sees its text. */
 export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
   const t = useWorkspaceText();
@@ -51,16 +59,26 @@ export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
   const options = useDocOptions();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [scan, setScan] = useState<Scan | null>(null);
   const [reading, setReading] = useState(false);
   const [starting, setStarting] = useState(false);
   const limitMb = LIMIT_BYTES[kind] / (1024 * 1024);
 
+  const errorText = useErrorText();
   const describe = (code: DocParseErrorCode) => t(ERROR_KEY[code], [code === 'tooLong' ? MAX_PARAGRAPHS : code === 'tooManyPages' ? MAX_PDF_PAGES : limitMb]);
+
+  const accept = (file: File, parsed: ParsedDocument) => {
+    setPicked({ file, parsed });
+    // A document already in the target language would come back unchanged.
+    const detected = detectLang(parsed.sample);
+    if (options.value.from === 'auto' && detected === options.value.to) options.patch({ to: otherLanguage(detected) });
+  };
 
   const choose = async (value: File | File[] | null) => {
     const file = Array.isArray(value) ? value[0] ?? null : value;
     setProblem(null);
     setPicked(null);
+    setScan(null);
     if (!file) return;
     const ext = docExtOf(file.name);
     if (!ext) return setProblem(describe('unsupported'));
@@ -69,11 +87,13 @@ export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
     if (file.size > LIMIT_BYTES[kind]) return setProblem(describe('tooLarge'));
     setReading(true);
     try {
-      const parsed = await parseDocument(new Uint8Array(await file.arrayBuffer()), file.name);
-      setPicked({ file, parsed });
-      // A document already in the target language would come back unchanged.
-      const detected = detectLang(parsed.sample);
-      if (options.value.from === 'auto' && detected === options.value.to) options.patch({ to: otherLanguage(detected) });
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      try {
+        accept(file, await parseDocument(bytes, file.name));
+      } catch (error) {
+        if (error instanceof DocParseError && error.code === 'noText' && ext === 'pdf') setScan({ file, bytes });
+        else throw error;
+      }
     } catch (error) {
       setProblem(describe(error instanceof DocParseError ? error.code : 'broken'));
     } finally {
@@ -101,6 +121,25 @@ export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
       <VStack align="center" padding={8}>
         <Spinner label={t('docParsing')} />
       </VStack>
+    );
+  }
+
+  if (scan) {
+    return (
+      <ScanReader
+        fileName={scan.file.name}
+        bytes={scan.bytes}
+        from={options.value.from}
+        onDone={(parsed) => {
+          accept(scan.file, parsed);
+          setScan(null);
+        }}
+        onCancel={() => setScan(null)}
+        onFailed={(error) => {
+          setScan(null);
+          setProblem(error instanceof DocParseError ? t(error.code === 'noText' ? 'docErrScanNoText' : ERROR_KEY[error.code], [MAX_PDF_PAGES]) : errorText(error));
+        }}
+      />
     );
   }
 
