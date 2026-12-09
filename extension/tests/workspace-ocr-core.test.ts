@@ -246,6 +246,6 @@ describe('recognizeImage', () => {
   it('stops when aborted', async () => {
     const controller = new AbortController();
     controller.abort();
-    await expect(recognizeImage(image, { detect, recognize, chars }, controller.signal)).rejects.toBeDefined();
+    await expect(recognizeImage(image, { detect, recognize, chars }, { signal: controller.signal })).rejects.toBeDefined();
   });
 });

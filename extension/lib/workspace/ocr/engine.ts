@@ -50,7 +50,14 @@ export interface OcrModels {
   chars: readonly string[];
 }
 
-export async function recognizeImage(image: RgbImage, models: OcrModels, signal?: AbortSignal): Promise<OcrResult> {
+export interface RecognizeOptions {
+  signal?: AbortSignal;
+  /** Called after each text box is read. */
+  onProgress?: (done: number, total: number) => void;
+}
+
+export async function recognizeImage(image: RgbImage, models: OcrModels, options: RecognizeOptions = {}): Promise<OcrResult> {
+  const { signal, onProgress } = options;
   const { width, height } = image;
   if (width * height > MAX_PIXELS) throw new OcrError('tooManyPixels');
   const input = detectInput(image);
@@ -62,6 +69,7 @@ export async function recognizeImage(image: RgbImage, models: OcrModels, signal?
   const quads = boxesFromMap(map.data, size.width, size.height, width / size.width, height / size.height);
 
   const lines: OcrLine[] = [];
+  let done = 0;
   for (const quad of quads) {
     signal?.throwIfAborted();
     const flat = flatCrop(image, quad);
@@ -70,6 +78,8 @@ export async function recognizeImage(image: RgbImage, models: OcrModels, signal?
     const classes = output.dims[output.dims.length - 1] ?? 0;
     if (classes !== models.chars.length) throw new OcrError('badOutput');
     const { text, confidence } = ctcDecode(output.data, classes, models.chars);
+    done += 1;
+    onProgress?.(done, quads.length);
     if (!text.trim()) continue;
     const bounds = quadBounds(centerOnInk(quad, flat));
     const x = Math.min(width - 1, Math.max(0, Math.floor(bounds.x0)));
