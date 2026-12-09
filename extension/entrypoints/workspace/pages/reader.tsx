@@ -9,7 +9,6 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { VStack } from '@astryxdesign/core/VStack';
 import { copyText } from '../../../lib/workspace/clipboard';
 import { isSubtitleExt } from '../../../lib/workspace/doc-model';
@@ -31,6 +30,7 @@ import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
 import { useSpeech } from '../text/use-speech';
 import type { WorkspaceKey } from '../../../lib/workspace/messages';
+import { PageSkeleton } from '../components/page-skeleton';
 
 /** Paragraphs shown at a time; the next chunk loads when the end of the list scrolls into view. */
 export const CHUNK = 100;
@@ -101,7 +101,7 @@ export default function ReaderPage() {
     return (
       <WorkspaceCard title={t('loading')}>
         <VStack align="center" padding={8}>
-          <Spinner label={t('loading')} />
+          <PageSkeleton />
         </VStack>
       </WorkspaceCard>
     );

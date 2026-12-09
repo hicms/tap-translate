@@ -42,7 +42,7 @@ describe('pulsating dots indicator', () => {
     expect(box().style.top).toBe('300px');
     expect(box().style.width).toBe('40px');
     expect(box().querySelectorAll('.dot')).toHaveLength(3);
-    expect(roots[0]!.querySelector('style')!.textContent).toContain('#ff4217');
+    expect(roots[0]!.querySelector('style')!.textContent).toContain('#00d32b');
     expect(document.documentElement.lastElementChild!.getAttribute('translate')).toBe('no');
   });
 

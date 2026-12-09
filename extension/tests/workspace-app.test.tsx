@@ -50,6 +50,41 @@ describe('workspace shell', () => {
     await mount('fr', '#/text');
     expect(container.querySelector('h1')?.textContent).toBe('Text translation');
   });
+
+  it('keeps the saved pages under one entry at the foot of the rail and opens them from its menu', async () => {
+    await mount('zh-CN', '#/history');
+    const nav = container.querySelector('nav')!;
+    const trigger = nav.querySelector<HTMLButtonElement>('button[aria-haspopup]')!;
+    expect(trigger.textContent).toBe('我的');
+    expect(nav.lastElementChild!.contains(trigger)).toBe(true);
+    expect(trigger.getAttribute('data-selected')).toBe('selected');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    await act(async () => {
+      trigger.click();
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const items = [...document.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')];
+    expect(items.map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
+      ['历史记录', '#/history'],
+      ['我的收藏', '#/favorites'],
+      ['术语库', '#/glossaries'],
+      ['翻译风格', '#/styles'],
+    ]);
+
+    await act(async () => {
+      items[1]!.click();
+    });
+    // The page chunk is lazy; wait until it has replaced the previous page.
+    for (let attempt = 0; attempt < 50 && container.querySelector('h1')?.textContent !== '我的收藏'; attempt++) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+    expect(window.location.hash).toBe('#/favorites');
+    expect(container.querySelector('h1')?.textContent).toBe('我的收藏');
+    expect(nav.querySelector('button[aria-haspopup]')?.getAttribute('data-selected')).toBe('selected');
+  });
 });
 
 describe('workspace messages', () => {

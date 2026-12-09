@@ -13,6 +13,7 @@ import { parseDocument } from '../../../lib/workspace/doc-parse';
 import type { DocRecord } from '../../../lib/workspace/docs';
 import { detectLang } from '../../../lib/workspace/languages';
 import type { WorkspaceKey } from '../../../lib/workspace/messages';
+import { Glyph } from '../components/glyph';
 import { useErrorText } from '../use-error-text';
 import { useWorkspaceText } from '../use-text';
 import { DocOptions } from './doc-options';
@@ -146,16 +147,18 @@ export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
   if (picked) {
     const count = picked.parsed.paragraphs.filter((paragraph) => !paragraph.skip).length;
     return (
-      <VStack gap={4} align="center" padding={6}>
-        <VStack gap={1} align="center">
+      <VStack gap={4} padding={4}>
+        <HStack justify="between" align="center" wrap="wrap" gap={2}>
+          <HStack gap={2} align="center" wrap="wrap">
+            <Button label={t('docChooseAnother')} variant="ghost" size="sm" icon={<Glyph name="arrow-left" />} isDisabled={starting} onClick={() => setPicked(null)} />
+            <DocOptions state={options} justify="start" />
+          </HStack>
+          <Button label={t('docStart')} variant="primary" size="sm" isLoading={starting} isDisabled={isDisabled || options.engines.length === 0} onClick={start} />
+        </HStack>
+        <VStack gap={1} align="center" padding={6}>
           <Text weight="semibold" maxLines={1}>{picked.file.name}</Text>
           <Text color="secondary">{t(kind === 'subtitle' ? 'subtitleCueCount' : 'docParagraphCount', [count])}</Text>
         </VStack>
-        <DocOptions state={options} />
-        <HStack gap={2}>
-          <Button label={t('docChooseAnother')} variant="ghost" isDisabled={starting} onClick={() => setPicked(null)} />
-          <Button label={t('docStart')} variant="primary" isLoading={starting} isDisabled={isDisabled || options.engines.length === 0} onClick={start} />
-        </HStack>
       </VStack>
     );
   }

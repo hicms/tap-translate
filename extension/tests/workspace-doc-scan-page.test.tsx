@@ -84,7 +84,7 @@ describe('scanned PDF', () => {
     await page.mount('#/doc', settings, () => page.contains('Click to choose a file'), 'the upload area');
     await choosePdf();
     await until(() => page.contains('Read with text recognition'), 'the offer');
-    await page.click('Choose another file');
+    await page.click('Back');
     await until(() => page.contains('Click to choose a file'), 'the upload area');
     expect(scan).not.toHaveBeenCalled();
   });

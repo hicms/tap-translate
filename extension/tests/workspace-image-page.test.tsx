@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NoTextError } from '../lib/workspace/image/errors';
+import { ImageFetchError, loadPendingImage, requestImageAccess, takePendingImage } from '../lib/workspace/image/handoff';
 import { translateImage } from '../lib/workspace/image/pipeline';
 import type { Region } from '../lib/workspace/graphics';
 import { workspaceStore } from '../lib/workspace/store';
@@ -18,6 +19,12 @@ vi.mock('../lib/workspace/image/file', async (original) => ({
   loadImage: vi.fn(async () => { throw new Error('no decoder'); }),
 }));
 vi.mock('../lib/workspace/image/pipeline', async (original) => ({ ...(await original<typeof import('../lib/workspace/image/pipeline')>()), translateImage: vi.fn() }));
+vi.mock('../lib/workspace/image/handoff', async (original) => ({
+  ...(await original<typeof import('../lib/workspace/image/handoff')>()),
+  takePendingImage: vi.fn(),
+  loadPendingImage: vi.fn(),
+  requestImageAccess: vi.fn(),
+}));
 vi.mock('../lib/workspace/ocr/cache-storage', () => ({ createCacheModelStorage: () => ({}) }));
 const installed = vi.hoisted(() => ({ value: true }));
 vi.mock('../lib/workspace/ocr/models', async (original) => ({
@@ -26,6 +33,7 @@ vi.mock('../lib/workspace/ocr/models', async (original) => ({
 }));
 
 const translate = vi.mocked(translateImage);
+const staged = { id: 'abc', url: 'https://cdn.example/sign.png', tabId: 4, frameId: 0, createdAt: Date.now() };
 const page = workspacePage();
 const settings = { ...settingsWith([provider('a', 'model-a')]), targetLang: 'zh-CN' as const };
 const found: Region[] = [{ x: 10, y: 20, w: 200, h: 40, src: 'Hello world', dst: '你好,世界' }];
@@ -52,6 +60,9 @@ beforeEach(async () => {
   installed.value = true;
   localStorage.clear();
   translate.mockReset();
+  vi.mocked(takePendingImage).mockReset().mockResolvedValue(staged);
+  vi.mocked(loadPendingImage).mockReset();
+  vi.mocked(requestImageAccess).mockReset();
   stubChrome();
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   await workspaceStore.history.clear();
@@ -73,10 +84,10 @@ describe('image page', () => {
     translate.mockResolvedValue(found);
     await page.mount('#/image', settings, () => page.contains('No translated images yet'), 'the empty list');
     await chooseFile(new File(['x'], 'sign.png', { type: 'image/png' }));
-    await until(() => page.contains('Start translating') && page.contains('Choose another image'), 'the workbench');
+    await until(() => page.contains('Start translating') && page.contains('Back'), 'the workbench');
     await page.click('Start translating');
 
-    await until(() => page.contains('Download translated image'), 'the finished image');
+    await until(() => page.contains('Copy all translations'), 'the finished image');
     const [project] = (await workspaceStore.graphics.list({ single: true })).items;
     expect(project).toMatchObject({ title: 'sign', from: 'auto', to: 'zh' });
     const { pages } = await workspaceStore.graphics.get(project!.id);
@@ -115,7 +126,7 @@ describe('image page', () => {
     const added = await workspaceStore.graphics.addPage(project.id, { blob: new Blob(['x'], { type: 'image/png' }), width: 400, height: 200 });
     await workspaceStore.graphics.savePage(project.id, added.id, { regions: found, status: 'done' });
     await page.mount(`#/image/${project.id}`, settings, () => page.contains('你好,世界'), 'the saved blocks');
-    expect(page.contains('Download translated image')).toBe(true);
+    expect(page.contains('Copy all translations')).toBe(true);
 
     await page.click('Delete this block');
     await until(() => page.contains('No text blocks were found'), 'the empty block list');
@@ -126,6 +137,56 @@ describe('image page', () => {
       saved = (await workspaceStore.graphics.get(project.id)).pages[0]!.regions;
     }
     expect(saved).toEqual([]);
+  });
+
+  it('translates an image picked from the right-click menu without being asked to start', async () => {
+    translate.mockResolvedValue(found);
+    vi.mocked(loadPendingImage).mockResolvedValue(new File(['x'], 'sign.png', { type: 'image/png' }));
+    await page.mount('#/image?pending=abc', settings, () => page.contains('Copy all translations'), 'the finished image');
+    expect(takePendingImage).toHaveBeenCalledWith('abc');
+    expect(translate).toHaveBeenCalledOnce();
+    expect(page.contains('你好,世界')).toBe(true);
+  });
+
+  it('loads a menu image but waits for the user when no engine is usable', async () => {
+    const empty = settingsWith([]);
+    stored.settings = empty;
+    vi.mocked(loadPendingImage).mockResolvedValue(new File(['x'], 'sign.png', { type: 'image/png' }));
+    await page.mount('#/image?pending=abc', empty, () => page.contains('Back'), 'the workbench');
+    expect(translate).not.toHaveBeenCalled();
+  });
+
+  it('asks to allow the image site, then loads the image and translates it', async () => {
+    translate.mockResolvedValue(found);
+    vi.mocked(loadPendingImage)
+      .mockRejectedValueOnce(new ImageFetchError('access', staged.url))
+      .mockResolvedValueOnce(new File(['x'], 'sign.png', { type: 'image/png' }));
+    vi.mocked(requestImageAccess).mockResolvedValue(true);
+    await page.mount('#/image?pending=abc', settings, () => page.contains('Allow access to this image'), 'the access banner');
+    expect(page.contains('cdn.example')).toBe(true);
+    await page.click('Allow access');
+    await until(() => page.contains('Copy all translations'), 'the finished image');
+    expect(requestImageAccess).toHaveBeenCalledWith(staged.url);
+  });
+
+  it('keeps the banner when the site is not allowed, and explains a second failure', async () => {
+    vi.mocked(loadPendingImage).mockRejectedValue(new ImageFetchError('access', staged.url));
+    vi.mocked(requestImageAccess).mockResolvedValue(false);
+    await page.mount('#/image?pending=abc', settings, () => page.contains('Allow access to this image'), 'the access banner');
+    await page.click('Allow access');
+    await flush(50);
+    expect(page.contains('Allow access to this image')).toBe(true);
+
+    vi.mocked(requestImageAccess).mockResolvedValue(true);
+    await page.click('Allow access');
+    await until(() => page.contains('could not be loaded from the page'), 'the failure message');
+    expect(page.contains('Allow access to this image')).toBe(false);
+  });
+
+  it('shows the plain picker when the staged image is gone', async () => {
+    vi.mocked(takePendingImage).mockResolvedValue(null);
+    await page.mount('#/image?pending=abc', settings, () => page.contains('No translated images yet'), 'the empty list');
+    expect(loadPendingImage).not.toHaveBeenCalled();
   });
 
   it('goes back to the list when a saved image is missing', async () => {

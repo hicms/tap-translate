@@ -10,16 +10,18 @@ interface Props {
   state: DocOptionsState;
   /** Leaves out the source language, which cannot change once a document exists. */
   hideFrom?: boolean;
+  /** Where the selectors sit in their row; centred unless they share a toolbar. */
+  justify?: 'start' | 'center';
 }
 
 /** Languages, engine, glossary and style as compact selectors. */
-export function DocOptions({ state, hideFrom }: Props) {
+export function DocOptions({ state, hideFrom, justify = 'center' }: Props) {
   const t = useWorkspaceText();
   const { value, patch, engines, resources } = state;
   const engineOptions = useEngineOptions(engines);
   const { styleOptions, glossaryOptions } = useResourceOptions(resources);
   return (
-    <HStack gap={1} wrap="wrap" align="center" justify="center">
+    <HStack gap={1} wrap="wrap" align="center" justify={justify}>
       {!hideFrom && (
         <>
           <SourceLanguageSelect value={value.from} detected={null} onChange={(from) => patch({ from })} />

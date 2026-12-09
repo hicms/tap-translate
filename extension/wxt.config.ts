@@ -26,7 +26,7 @@ export default defineConfig({
       128: 'icons/icon128.png',
     },
     action: {
-      default_title: 'TapTranslate',
+      default_title: '云译',
       default_icon: {
         16: 'icons/icon16.png',
         32: 'icons/icon32.png',

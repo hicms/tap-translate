@@ -6,7 +6,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Pagination } from '@astryxdesign/core/Pagination';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -20,6 +19,7 @@ import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
 import { ImportDialog } from './import-dialog';
+import { PageSkeleton } from '../components/page-skeleton';
 
 const PAGE_SIZE = 20;
 
@@ -158,7 +158,7 @@ export function EntriesPanel({ glossary, onChanged, onEdit, onDelete }: Props) {
         idKey="id"
         data={(entries.data?.items ?? []) as Array<GlossaryEntry & Record<string, unknown>>}
         emptyState={entries.loading && !entries.data
-          ? <Spinner label={t('loading')} />
+          ? <PageSkeleton />
           : <EmptyState isCompact title={debounced ? t('entryEmptyFiltered') : t('entryEmpty')} />}
         columns={[
           {

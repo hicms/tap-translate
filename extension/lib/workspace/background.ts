@@ -59,7 +59,16 @@ export function handleWorkspacePort(port: chrome.runtime.Port, hooks: WorkspaceP
 
   port.onMessage.addListener((raw: unknown) => {
     const parsed = workspaceRequestSchema.safeParse(raw);
-    if (!parsed.success) return;
+    if (!parsed.success) {
+      // Dropping it silently would leave the page waiting for an answer that never comes.
+      const requestId = (raw as { requestId?: unknown } | null)?.requestId;
+      if (typeof requestId === 'string' && requestId) {
+        const issue = parsed.error.issues[0];
+        const where = issue?.path.join('.') || 'request';
+        send({ action: 'wsError', requestId, code: 'RESPONSE_MALFORMED', error: `invalid request: ${where}: ${issue?.message ?? 'rejected'}` });
+      }
+      return;
+    }
     const request = parsed.data;
     if (request.action === 'wsCancel') {
       controllers.get(request.requestId)?.abort();

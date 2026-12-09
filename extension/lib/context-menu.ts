@@ -15,6 +15,7 @@ type TitleResolver = (uiLocale: string) => Promise<string>;
 export function createContextMenuManager(
   id: string,
   resolveTitle: TitleResolver,
+  contexts: [`${chrome.contextMenus.ContextType}`, ...`${chrome.contextMenus.ContextType}`[]] = ['selection'],
 ): ContextMenuManager {
   let chain: Promise<void> = Promise.resolve();
 
@@ -36,7 +37,7 @@ export function createContextMenuManager(
   const create = (title: string): Promise<void> =>
     new Promise((resolve) => {
       chrome.contextMenus.create(
-        { id, title, contexts: ['selection'] },
+        { id, title, contexts },
         () => {
           const error = chrome.runtime.lastError?.message;
           if (error) console.warn('[TapTranslate] context menu create failed:', error);

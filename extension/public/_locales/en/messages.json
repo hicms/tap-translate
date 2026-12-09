@@ -6,7 +6,7 @@
   "popupTextResult": {"message": "Translation"},
   "errNumericDraft": {"message": "Enter a decimal number using steps of 0.01, or a whole number for token limits and batch counts. Leave the token limit blank for automatic."},
   "extName": {
-    "message": "TapTranslate"
+    "message": "云译"
   },
   "extDescription": {
     "message": "Bilingual or replacement page translation using any OpenAI-compatible API."
@@ -36,7 +36,7 @@
     "message": "Auto-translate this site"
   },
   "optionsTitle": {
-    "message": "TapTranslate Settings"
+    "message": "云译 Settings"
   },
   "apiBaseUrl": {
     "message": "API base URL"
@@ -79,6 +79,9 @@
   },
   "contextMenuTranslateSelection": {
     "message": "Translate selection"
+  },
+  "contextMenuTranslateImage": {
+    "message": "Translate text in image"
   },
   "overlayTitle": {
     "message": "Translation"
@@ -399,7 +402,7 @@
     "message": "Connect an API before translating"
   },
   "statusSiteDisabled": {
-    "message": "This site is disabled in TapTranslate"
+    "message": "This site is disabled in 云译"
   },
   "statusPartial": {
     "message": "$1 translated, $2 failed"
@@ -414,7 +417,7 @@
     "message": "Set up connection"
   },
   "onboardingTitle": {
-    "message": "Welcome to TapTranslate"
+    "message": "Welcome to 云译"
   },
   "onboardingSubtitle": {
     "message": "Three short steps to your first bilingual page."
@@ -459,7 +462,7 @@
     "message": "Your API key stays in this browser. Extension storage is not encrypted."
   },
   "onboardPrivacy3": {
-    "message": "TapTranslate does not operate a translation cloud of its own."
+    "message": "云译 does not operate a translation cloud of its own."
   },
   "rememberApiKey": {
     "message": "Remember API key on this device"
@@ -603,7 +606,7 @@
   "privacyTextDestination": {"message": "Page text and the text or documents you translate in the workspace are sent to your configured translation API. Optional Gist backups send encrypted settings, cache and workspace data to GitHub."},
   "privacyWorkspaceLocal": {"message": "Workspace history, favorites, documents, styles and glossaries are stored in this browser. They leave it only for your configured translation API, file exports, and the GitHub features you turn on (sync shares custom styles, glossaries and favorites, never history or documents)."},
   "privacySecretsLocal": {"message": "API keys and custom headers stay on this device unless you sign in to GitHub sync, which stores them in plain text in a secret gist in your GitHub account. Services whose API key is not saved are never uploaded. File exports include them; Gist backups encrypt them before upload."},
-  "privacyNoCloud": {"message": "TapTranslate does not operate a translation cloud of its own."},
+  "privacyNoCloud": {"message": "云译 does not operate a translation cloud of its own."},
   "importPreviewTitle": {"message": "Review imported settings"},
   "importPreviewSummary": {"message": "Only the listed values will change. Private values that are not listed stay on this device."},
   "importWillUpdate": {"message": "Update: $1"},
@@ -616,7 +619,7 @@
   "presetGroupCompatible": {"message": "Compatible or custom endpoints"},
   "sitePolicyPopupHint": {"message": "Auto-translate needs permission for this site."},
   "openSettings": {"message": "Settings"},
-  "workspaceTitle": {"message": "TapTranslate Workspace"},
+  "workspaceTitle": {"message": "云译 Workspace"},
   "openWorkspace": {"message": "Open workspace"},
   "onboardingStepsLabel": {"message": "Setup progress"},
   "statusTranslatedItems_one": {"message": "$1 segment translated"},
@@ -732,7 +735,7 @@
   "sitePromptPrivacy": {"message": "The hint is sent to your translation service together with the page text. Do not put secrets in it. Changing it applies the next time translation starts and uses a separate translation cache for this site."},
   "sitePromptLimitError": {"message": "The translation hint is too long. Maximum $1 characters."},
   "contentEffective": {"message": "Effective rules"},
-  "contentProtections": {"message": "Always protected: code, native controls, editable areas, translate=no, notranslate, and TapTranslate elements. Exclusions take precedence over content selectors."},
+  "contentProtections": {"message": "Always protected: code, native controls, editable areas, translate=no, notranslate, and 云译 elements. Exclusions take precedence over content selectors."},
   "contentBuiltinSites": {"message": "Built-in sites"},
   "contentCustomSites": {"message": "Custom sites"},
   "contentCheck": {"message": "Check current webpage"},
@@ -876,7 +879,7 @@
   "syncSignOutDelete": {"message": "Sign out and delete cloud data"},
   "syncSignOutDeleteHint": {"message": "Also deletes the sync gist from your GitHub account, including API keys stored in it. Other devices that are still signed in will create it again on their next sync."},
   "syncRevokeLink": {"message": "Revoke access on GitHub"},
-  "syncRevokeHint": {"message": "Opens GitHub's authorized apps page. Revoking TapTranslate there cuts off every signed-in device at once."},
+  "syncRevokeHint": {"message": "Opens GitHub's authorized apps page. Revoking 云译 there cuts off every signed-in device at once."},
   "syncDisabledDeleted": {"message": "Signed out and deleted the cloud data."},
   "syncEnabled": {"message": "Signed in and synced."},
   "syncDisabled": {"message": "Signed out."},

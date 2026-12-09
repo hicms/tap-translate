@@ -1,8 +1,8 @@
-# TapTranslate
+# 云译
 
 [English](README.md) | **中文**
 
-TapTranslate 是一款 **网页翻译插件**，支持 Chrome、Edge、Firefox。通过任意 OpenAI 兼容 API（DeepSeek、OpenAI、Ollama 等）实现双语对照或全文替换翻译。
+云译 是一款 **网页翻译插件**，支持 Chrome、Edge、Firefox。通过任意 OpenAI 兼容 API（DeepSeek、OpenAI、Ollama 等）实现双语对照或全文替换翻译。
 
 插件通过你配置的 API 翻译网页，并在浏览器本地缓存译文，减少重复请求。
 

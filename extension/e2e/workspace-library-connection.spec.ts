@@ -27,23 +27,29 @@ test('a translation reaches history and favorites, reopens in the translator, an
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'History' }).click();
+  // The saved pages sit under the one entry at the foot of the rail and open from its menu.
+  const open = async (name: string) => {
+    await page.getByRole('button', { name: 'Mine' }).click();
+    await page.getByRole('menuitem', { name }).click();
+  };
+
+  await open('History');
   await expect(page.getByText('Good morning').first()).toBeVisible();
   await expect(page.getByText('译:Good morning').first()).toBeVisible();
   const qa = process.env.TAP_TRANSLATE_QA_DIR;
   if (qa) await page.screenshot({ path: path.join(qa, 'workspace-history.png') });
 
-  await page.getByRole('link', { name: 'Favorites' }).click();
+  await open('Favorites');
   await expect(page.getByText('Good morning').first()).toBeVisible();
   await page.getByRole('button', { name: 'Open in translator' }).click();
   await expect(page.getByRole('textbox', { name: 'Source text' })).toHaveValue('Good morning');
   await expect(page).toHaveURL(/workspace\.html#\/text$/);
 
-  await page.getByRole('link', { name: 'Styles' }).click();
+  await open('Styles');
   await expect(page.getByText('Built-in styles')).toBeVisible();
   if (qa) await page.screenshot({ path: path.join(qa, 'workspace-styles.png') });
 
-  await page.getByRole('link', { name: 'Glossaries' }).click();
+  await open('Glossaries');
   await page.getByRole('button', { name: 'New glossary' }).click();
   await page.getByRole('textbox', { name: /^Name/ }).fill('Product');
   await page.getByRole('button', { name: 'Create', exact: true }).click();

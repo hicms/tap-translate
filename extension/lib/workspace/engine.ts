@@ -9,6 +9,9 @@ export interface EngineChoice {
   providerName: string;
   modelId: string;
   modelName: string;
+  /** The provider's bundled icon id and API address, which together pick the icon shown beside the model. */
+  icon?: string;
+  apiBase?: string;
 }
 
 export interface WorkspaceEngine extends EngineChoice {
@@ -41,6 +44,8 @@ export function listEngines(settings: EngineSettings): EngineChoice[] {
       providerName: provider.name,
       modelId: model.id,
       modelName: model.name,
+      icon: provider.icon,
+      apiBase: provider.apiBase,
     })));
 }
 

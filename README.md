@@ -1,8 +1,8 @@
-# TapTranslate
+# 云译
 
 **English** | [中文](README.zh-CN.md)
 
-TapTranslate is a **webpage translation extension** for Chrome, Edge, and Firefox. Translate pages with bilingual display or replace the original text using DeepSeek, OpenAI, Ollama, or any OpenAI-compatible API.
+云译 is a **webpage translation extension** for Chrome, Edge, and Firefox. Translate pages with bilingual display or replace the original text using DeepSeek, OpenAI, Ollama, or any OpenAI-compatible API.
 
 The extension translates pages through the API you configure and caches translations locally in the browser.
 

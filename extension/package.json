@@ -1,6 +1,6 @@
 {
   "name": "tap-translate-extension",
-  "description": "TapTranslate — bilingual/replacement page translation via any OpenAI-compatible API.",
+  "description": "云译 — bilingual/replacement page translation via any OpenAI-compatible API.",
   "private": true,
   "license": "MIT",
   "version": "0.1.5",

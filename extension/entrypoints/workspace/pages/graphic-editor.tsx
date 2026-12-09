@@ -8,7 +8,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -34,6 +33,7 @@ import { useWorkspaceSettings } from '../settings-context';
 import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
+import { PageSkeleton } from '../components/page-skeleton';
 
 const STRIP_WIDTH = 190;
 const NO_PAGES: ReadonlySet<string> = new Set();
@@ -240,7 +240,7 @@ function Editor({ id }: { id: string }) {
   const doneCount = pages.filter((item) => item.status === 'done').length;
 
   if (!ready) {
-    return <WorkspaceCard title={t('graphicTitle')}><VStack align="center" padding={8}><Spinner label={t('loading')} /></VStack></WorkspaceCard>;
+    return <WorkspaceCard title={t('graphicTitle')}><VStack align="center" padding={8}><PageSkeleton /></VStack></WorkspaceCard>;
   }
 
   const batchPage = runner.batch ? pages.findIndex((item) => item.id === runner.batch!.id) + 1 : 0;
@@ -261,7 +261,7 @@ function Editor({ id }: { id: string }) {
       </VStack>
     );
   } else if (image === null) {
-    workbench = <VStack align="center" padding={8}><Spinner label={t('loading')} /></VStack>;
+    workbench = <VStack align="center" padding={8}><PageSkeleton /></VStack>;
   } else if (image === 'missing') {
     workbench = <EmptyState isCompact title={t('graphicPageImageMissing')} />;
   } else {
@@ -291,7 +291,10 @@ function Editor({ id }: { id: string }) {
       >
         <VStack gap={3} padding={4} height="100%">
           <HStack justify="between" align="center" wrap="wrap" gap={2}>
-            <Badge label={t('graphicProgress', [doneCount, pages.length])} />
+            <HStack gap={2} align="center" wrap="wrap">
+              <Badge label={t('graphicProgress', [doneCount, pages.length])} />
+              <DocOptions state={options} justify="start" />
+            </HStack>
             <HStack gap={2} align="center">
               <Button label={t('graphicTranslateAll')} variant="primary" size="sm" isDisabled={busy || noEngine || pages.length === 0} onClick={() => void translateAll('pending')} />
               <DropdownMenu
@@ -332,7 +335,6 @@ function Editor({ id }: { id: string }) {
               {runner.busy && <Button label={t('graphicStop')} variant="ghost" size="sm" onClick={runner.cancel} />}
             </HStack>
           )}
-          <HStack justify="center"><DocOptions state={options} /></HStack>
           <StackItem size="fill">
             <HStack gap={4} align="stretch" height="100%">
               {page && (

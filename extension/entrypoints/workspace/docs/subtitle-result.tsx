@@ -6,7 +6,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Pagination } from '@astryxdesign/core/Pagination';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -22,6 +21,7 @@ import { MultilineText } from './multiline-text';
 import { STATUS_KEY, STATUS_VARIANT } from './status';
 import { useDoc } from './use-doc';
 import { useDocFailureText } from './use-doc-failure';
+import { PageSkeleton } from '../components/page-skeleton';
 
 export const CUE_PAGE = 50;
 
@@ -46,7 +46,7 @@ export function SubtitleResult({ id, onBack }: { id: string; onBack: () => void 
   if (loading) {
     return (
       <VStack align="center" padding={8}>
-        <Spinner label={t('loading')} />
+        <PageSkeleton />
       </VStack>
     );
   }

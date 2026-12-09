@@ -32,7 +32,7 @@ test('a document and a subtitle file are translated in the page, read, edited an
     buffer: Buffer.from(makePdf([[{ text: 'Hello from a PDF.', x: 72, y: 700 }], [{ text: 'Second page.', x: 72, y: 700 }]])),
   });
   await expect(page.getByText('Paragraphs: 2')).toBeVisible();
-  await page.getByRole('button', { name: 'Choose another file' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
 
   await page.locator('input[type="file"]').setInputFiles({
     name: 'notes.txt',

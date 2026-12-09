@@ -8,6 +8,7 @@ import { formatUiNumber, getUiPluralMessage } from '../../lib/i18n';
 import type { Settings, TargetLang, TranslationMode } from '../../lib/types';
 import { usePopup } from './use-popup';
 import { QuickTextPanel } from './quick-text';
+import { SettingsIcon, WorkspaceIcon } from './icons';
 import './style.css';
 
 function fitToolbarPopup(element: HTMLDivElement | null) {
@@ -79,16 +80,30 @@ function Popup({ settings }: { settings: Settings }) {
     <div className="popup" ref={fitToolbarPopup}>
       <header className="popup-header">
         <Brand />
-        <Button
-          id="optionsLink"
-          variant="ghost"
-          label={t('openSettings')}
-          onClick={() => {
-            void chrome.runtime.openOptionsPage();
-          }}
-        />
+        <div className="popup-header-actions">
+          <Button
+            id="optionsLink"
+            variant="ghost"
+            size="sm"
+            icon={<SettingsIcon />}
+            label={t('openSettings')}
+            onClick={() => {
+              void chrome.runtime.openOptionsPage();
+            }}
+          />
+          <Button
+            id="workspaceBtn"
+            variant="primary"
+            size="sm"
+            icon={<WorkspaceIcon />}
+            label={t('openWorkspace')}
+            onClick={() => {
+              void chrome.tabs.create({ url: chrome.runtime.getURL('/workspace.html') });
+            }}
+          />
+        </div>
       </header>
-      <main className="popup-body" aria-label="TapTranslate">
+      <main className="popup-body" aria-label="云译">
         <button
           id="quickTextToggle"
           className="popup-disclosure"
@@ -189,15 +204,6 @@ function Popup({ settings }: { settings: Settings }) {
               ]}
             />
           </details>
-          <Button
-            id="workspaceBtn"
-            width="100%"
-            variant="ghost"
-            label={t('openWorkspace')}
-            onClick={() => {
-              void chrome.tabs.create({ url: chrome.runtime.getURL('/workspace.html') });
-            }}
-          />
         </div>
       </main>
     </div>

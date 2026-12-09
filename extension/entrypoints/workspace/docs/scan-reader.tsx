@@ -7,6 +7,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { MAX_PDF_PAGES, type ParsedDocument } from '../../../lib/workspace/doc-model';
 import { documentFromScan } from '../../../lib/workspace/doc-parse';
 import { isAbortError } from '../../../lib/errors';
+import { Glyph } from '../components/glyph';
 import { useOcrModels } from '../graphics/use-ocr-models';
 import { useWorkspaceText } from '../use-text';
 
@@ -68,7 +69,7 @@ export function ScanReader({ fileName, bytes, from, onDone, onCancel, onFailed }
         </VStack>
       )}
       <HStack gap={2}>
-        <Button label={running ? t('cancel') : t('docChooseAnother')} variant="ghost" onClick={running ? () => controller.current?.abort() : onCancel} />
+        <Button label={running ? t('cancel') : t('docChooseAnother')} variant="ghost" icon={running ? undefined : <Glyph name="arrow-left" />} onClick={running ? () => controller.current?.abort() : onCancel} />
         {!running && <Button label={t('docScanStart')} variant="primary" onClick={() => void start()} />}
       </HStack>
       {models.dialog}

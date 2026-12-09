@@ -1,5 +1,5 @@
-/** Logo orange, sampled from public/icons/icon128.png. */
-const LOGO_COLOR = '#ff4217';
+/** Logo green, taken from the tile gradient in public/icons/logo.svg. */
+const LOGO_COLOR = '#00d32b';
 const DOTS = 3;
 const DURATION_S = 1.2;
 const MAX_WIDTH = 40;

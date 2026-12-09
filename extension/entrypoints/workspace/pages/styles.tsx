@@ -6,7 +6,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { List, ListItem } from '@astryxdesign/core/List';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { workspaceStore } from '../../../lib/workspace/store';
@@ -20,6 +19,7 @@ import { TryBox } from '../styles/try-box';
 import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
+import { PageSkeleton } from '../components/page-skeleton';
 
 export default function StylesPage() {
   const t = useWorkspaceText();
@@ -90,7 +90,7 @@ export default function StylesPage() {
         <VStack gap={2}>
           <Heading level={3} weight="semibold">{t('styleMine')}</Heading>
           {styles.loading && !styles.data ? (
-            <Spinner label={t('loading')} />
+            <PageSkeleton />
           ) : styles.error && !styles.data ? (
             <EmptyState isCompact title={errorText(styles.error)} actions={<Button label={t('retry')} onClick={styles.reload} />} />
           ) : custom.length === 0 ? (

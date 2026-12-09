@@ -38,6 +38,17 @@ describe('context menu manager', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('creates an item for the contexts it was given', async () => {
+    const manager = createContextMenuManager('image', async () => 'Translate text in image', ['image']);
+
+    await manager.recreate('en');
+
+    expect(create).toHaveBeenCalledWith(
+      { id: 'image', title: 'Translate text in image', contexts: ['image'] },
+      expect.any(Function),
+    );
+  });
+
   it('recreates the item when update reports it missing', async () => {
     update.mockImplementationOnce((_id, _props, cb: () => void) => {
       chrome.runtime.lastError = { message: 'Cannot find menu item' };

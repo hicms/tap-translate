@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
-import { engineKey, engineLabel, type EngineChoice } from '../../../lib/workspace/engine';
+import { createElement, useMemo, type ReactNode } from 'react';
+import { ProviderIcon } from '../../../ui/provider-icon';
+import { engineKey, type EngineChoice } from '../../../lib/workspace/engine';
 import { languageName } from '../../../lib/workspace/languages';
 import { styleDisplayName } from '../../../lib/workspace/styles';
 import { useLocale } from '../../../ui/locale';
@@ -13,6 +14,7 @@ interface Option {
   value: string;
   label: string;
   description?: string;
+  icon?: ReactNode;
 }
 
 type GroupedOption = Option | { type: 'section'; title: string; options: Option[] };
@@ -46,10 +48,16 @@ export function useResourceOptions(resources: TextResources): { styleOptions: Op
   return { styleOptions, glossaryOptions };
 }
 
-/** Selector options for the engines (provider and model pairs) a translation can run on. */
+/** Selector options for the engines (provider and model pairs) a translation can run on: the model name beside its provider's icon. */
 export function useEngineOptions(engines: readonly EngineChoice[]): Option[] {
   return useMemo(() => {
     const providerCount = new Set(engines.map((item) => item.providerId)).size;
-    return engines.map((item) => ({ value: engineKey(item), label: engineLabel(item, providerCount) }));
+    return engines.map((item) => ({
+      value: engineKey(item),
+      label: item.modelName,
+      // The model name alone can repeat across providers, so the menu names the provider when there is more than one.
+      description: providerCount > 1 ? item.providerName : undefined,
+      icon: createElement('span', { className: 'engine-icon' }, createElement(ProviderIcon, { icon: item.icon, apiBase: item.apiBase })),
+    }));
   }, [engines]);
 }

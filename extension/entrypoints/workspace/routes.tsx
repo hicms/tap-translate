@@ -15,7 +15,7 @@ export interface ModePage extends PageBase {
   illustration: string;
 }
 
-/** Saved material (history, favorites, glossaries, styles); it shows a small icon. */
+/** Saved material (history, favorites, glossaries, styles); it is reached from the menu at the foot of the rail and shows a small icon there. */
 export interface LibraryPage extends PageBase {
   group: 'library';
   glyph: GlyphName;

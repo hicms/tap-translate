@@ -270,7 +270,7 @@ export function Brand({ children }: { children?: ReactNode }) {
   return (
     <div className="brand">
       <img src="icons/icon128.png" alt="" />
-      <strong>TapTranslate</strong>
+      <strong>云译</strong>
       {children}
     </div>
   );

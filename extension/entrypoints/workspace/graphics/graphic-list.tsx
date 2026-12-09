@@ -6,7 +6,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Pagination } from '@astryxdesign/core/Pagination';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -21,6 +20,7 @@ import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
 import { RenameDialog } from './rename-dialog';
+import { PageSkeleton } from '../components/page-skeleton';
 
 type Row = GraphicSummary & Record<string, unknown>;
 
@@ -111,7 +111,7 @@ export function GraphicList({ single, reloadSignal, emptyText, onOpen, hidePages
 
   let body;
   if (list.loading && !list.hasData) {
-    body = <VStack align="center" padding={8}><Spinner label={t('loading')} /></VStack>;
+    body = <VStack align="center" padding={8}><PageSkeleton /></VStack>;
   } else if (list.error && !list.hasData) {
     body = <EmptyState isCompact title={errorText(list.error)} actions={<Button label={t('retry')} onClick={list.reload} />} />;
   } else {

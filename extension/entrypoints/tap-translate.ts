@@ -122,7 +122,7 @@ export default defineUnlistedScript(() => {
 
     // Show chrome immediately so a slow/failing catalog or port is never "no reaction".
     const fallbackLabels: OverlayLabels = {
-      title: 'TapTranslate',
+      title: '云译',
       copy: 'Copy',
       close: '×',
     };

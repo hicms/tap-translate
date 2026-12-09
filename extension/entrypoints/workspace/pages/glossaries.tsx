@@ -7,7 +7,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Layout, LayoutContent, LayoutPanel } from '@astryxdesign/core/Layout';
 import { List, ListItem } from '@astryxdesign/core/List';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { Glossary } from '../../../lib/workspace/glossaries';
 import { workspaceStore } from '../../../lib/workspace/store';
@@ -20,6 +19,7 @@ import { useLanguageLabels } from '../records/record-cells';
 import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
+import { PageSkeleton } from '../components/page-skeleton';
 
 const NONE: Glossary[] = [];
 
@@ -75,7 +75,7 @@ export default function GlossariesPage() {
               <VStack gap={2}>
                 <Heading level={4} weight="semibold">{t('glossaryMine')}</Heading>
                 {list.loading && !list.data ? (
-                  <Spinner label={t('loading')} />
+                  <PageSkeleton />
                 ) : list.error && !list.data ? (
                   <EmptyState isCompact title={errorText(list.error)} actions={<Button label={t('retry')} onClick={list.reload} />} />
                 ) : items.length === 0 ? (

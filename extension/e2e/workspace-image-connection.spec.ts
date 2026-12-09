@@ -70,14 +70,11 @@ test('images, image sets and scanned PDFs are read by the in-browser model and t
   const qa = process.env.TAP_TRANSLATE_QA_DIR;
   if (qa) await page.screenshot({ path: path.join(qa, 'workspace-image.png') });
 
-  const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download translated image' }).click();
-  const download = await downloading;
-  expect(download.suggestedFilename()).toBe('sign_zh.png');
-  expect((await readFile(await download.path())).subarray(1, 4).toString()).toBe('PNG');
+  await expect(page.getByRole('button', { name: 'Copy all translations' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Translate again' }).last()).toBeVisible();
 
   // The model is now cached: a second image needs no new download.
-  await page.getByRole('button', { name: 'Choose another image' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'again.png',
     mimeType: 'image/png',

@@ -19,7 +19,7 @@ export async function mountPage(render: (settings: Settings) => ReactNode): Prom
   } catch (error) {
     console.error('[TapTranslate] UI initialization failed', error);
     root.render(
-      <main role="alert">TapTranslate: {error instanceof Error ? error.message : String(error)}</main>,
+      <main role="alert">云译: {error instanceof Error ? error.message : String(error)}</main>,
     );
   }
 }

@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
-import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { StackItem } from '@astryxdesign/core/Stack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { copyText } from '../../../lib/workspace/clipboard';
 import { listEngines } from '../../../lib/workspace/engine';
-import { downloadBlob, safeFileName } from '../../../lib/workspace/download';
 import type { Region } from '../../../lib/workspace/graphics';
 import { baseName, ImageFileError, prepareImageFile } from '../../../lib/workspace/image/file';
-import { exportTranslatedBlob } from '../../../lib/workspace/image/render';
+import {
+  ImageFetchError, imageSiteOf, loadPendingImage, requestImageAccess, takePendingImage, type PendingImage,
+} from '../../../lib/workspace/image/handoff';
 import { workspaceStore } from '../../../lib/workspace/store';
 import { Glyph } from '../components/glyph';
 import { NoEngineBanner } from '../components/no-engine-banner';
@@ -31,6 +31,7 @@ import { useWorkspaceSettings } from '../settings-context';
 import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
+import { PageSkeleton } from '../components/page-skeleton';
 
 interface Job extends WorkbenchImage {
   name: string;
@@ -49,6 +50,9 @@ export default function ImagePage() {
   const errorText = useErrorText();
   const navigate = useNavigate();
   const { id } = useParams();
+  const [search] = useSearchParams();
+  // Set when the image comes from the browser's right-click menu.
+  const pendingId = search.get('pending');
   const settings = useWorkspaceSettings();
   const options = useDocOptions();
   const runner = useGraphicRunner();
@@ -58,11 +62,14 @@ export default function ImagePage() {
   const [regions, setRegions] = useState<Region[]>([]);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(id));
-  const [exporting, setExporting] = useState(false);
+  const [loading, setLoading] = useState(Boolean(id) || Boolean(pendingId));
+  /** The address of a menu image that needs the user to allow its site. */
+  const [blocked, setBlocked] = useState<string | null>(null);
   const [listSignal, setListSignal] = useState(0);
   const [askDeleteModel, setAskDeleteModel] = useState(false);
   const dirty = useRef(false);
+  const autoStart = useRef(false);
+  const handledPending = useRef<string | null>(null);
   const noEngine = listEngines(settings).length === 0;
   const { patch } = options;
 
@@ -112,7 +119,7 @@ export default function ImagePage() {
     }
   });
 
-  const choose = useCallback(async (files: File[]) => {
+  const choose = useCallback(async (files: File[], auto = false) => {
     const file = files[0];
     setProblem(null);
     if (!file) return setProblem(t('imageNotImage'));
@@ -120,6 +127,7 @@ export default function ImagePage() {
     try {
       const prepared = await prepareImageFile(file);
       dirty.current = false;
+      autoStart.current = auto && !noEngine;
       setJob({ blob: prepared.blob, name: prepared.name, width: prepared.width, height: prepared.height });
       setRegions([]);
       setSaved(null);
@@ -128,9 +136,40 @@ export default function ImagePage() {
       if (error instanceof ImageFileError) setProblem(message);
       else notify.error(message);
     }
-  }, [t, errorText, notify, cancelRun]);
+  }, [t, errorText, notify, cancelRun, noEngine]);
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+
+  // An image picked from the browser's right-click menu opens here and starts translating at once.
+  const loadStaged = useCallback(async (pending: PendingImage, retry = false) => {
+    setBlocked(null);
+    setProblem(null);
+    try {
+      await chooseRef.current([await loadPendingImage(pending)], true);
+    } catch (error) {
+      if (error instanceof ImageFetchError && error.reason === 'access' && !retry) setBlocked(pending.url);
+      else if (error instanceof ImageFetchError) setProblem(t('imageFromMenuFailed'));
+      else setProblem(errorText(error));
+    }
+  }, [t, errorText]);
+
+  useEffect(() => {
+    if (!pendingId || handledPending.current === pendingId) return;
+    handledPending.current = pendingId;
+    void takePendingImage(pendingId)
+      .then((pending) => (pending ? loadStaged(pending) : undefined))
+      .catch((error: unknown) => notify.error(errorText(error)))
+      .finally(() => setLoading(false));
+  }, [pendingId, loadStaged, notify, errorText]);
+
+  const allowAccess = async () => {
+    if (!blocked) return;
+    const url = blocked;
+    if (await requestImageAccess(url)) await loadStaged({ id: '', url, createdAt: Date.now() }, true);
+  };
 
   const reset = () => {
+    autoStart.current = false;
     cancelRun();
     dirty.current = false;
     setJob(null);
@@ -178,17 +217,9 @@ export default function ImagePage() {
     await save(next, chosen);
   };
 
-  const download = async () => {
-    if (!job) return;
-    setExporting(true);
-    try {
-      const blob = await exportTranslatedBlob(job.blob, regions);
-      downloadBlob(`${safeFileName(baseName(job.name), 'image')}_${options.value.to}.png`, blob);
-    } catch (error) {
-      notify.error(errorText(error));
-    } finally {
-      setExporting(false);
-    }
+  const copyAll = async () => {
+    if (await copyText(allText)) notify.info(t('copied'));
+    else notify.error(t('copyFailed'));
   };
 
   const edit = (index: number, change: Partial<Region>) => {
@@ -200,13 +231,22 @@ export default function ImagePage() {
     setRegions((current) => current.filter((_, at) => at !== index));
   };
 
+  const startRef = useRef(start);
+  startRef.current = start;
+  const canStart = Boolean(job) && !runner.busy && !noEngine && options.engines.length > 0;
+  useEffect(() => {
+    if (!autoStart.current || !canStart) return;
+    autoStart.current = false;
+    void startRef.current();
+  }, [canStart]);
+
   const hasTranslation = regions.some((region) => region.dst.trim());
   const allText = regions.map((region) => region.dst).filter(Boolean).join('\n\n');
 
   if (loading) {
     return (
       <WorkspaceCard title={t('imageTitle')}>
-        <VStack align="center" padding={8}><Spinner label={t('loading')} /></VStack>
+        <VStack align="center" padding={8}><PageSkeleton /></VStack>
       </WorkspaceCard>
     );
   }
@@ -215,6 +255,14 @@ export default function ImagePage() {
     return (
       <>
         {noEngine && <NoEngineBanner />}
+        {blocked && (
+          <Banner
+            status="info"
+            title={t('imageAccessTitle')}
+            description={t('imageAccessBody', [imageSiteOf(blocked)])}
+            endContent={<Button label={t('imageAccessAllow')} variant="secondary" size="sm" onClick={() => void allowAccess()} />}
+          />
+        )}
         <WorkspaceCard title={t('imageTitle')} tools={<ModelMenu runner={runner} onDelete={() => setAskDeleteModel(true)} />}>
           <VStack gap={0}>
             <ImagePicker onFiles={(files) => void choose(files)} isDisabled={noEngine} problem={problem} />
@@ -238,19 +286,13 @@ export default function ImagePage() {
       <WorkspaceCard title={t('imageTitle')} isFixedHeight tools={<ModelMenu runner={runner} onDelete={() => setAskDeleteModel(true)} />}>
         <VStack gap={3} padding={4} height="100%">
           <HStack justify="between" align="center" wrap="wrap" gap={2}>
-            <Button label={t('imageChooseAnother')} variant="ghost" size="sm" icon={<Glyph name="arrow-left" />} isDisabled={runner.busy} onClick={reset} />
+            <HStack gap={2} align="center" wrap="wrap">
+              <Button label={t('imageChooseAnother')} variant="ghost" size="sm" icon={<Glyph name="arrow-left" />} isDisabled={runner.busy} onClick={reset} />
+              <DocOptions state={options} justify="start" />
+            </HStack>
             <HStack gap={2} align="center">
-              <MoreMenu
-                label={t('moreActions')}
-                size="sm"
-                alignment="end"
-                items={[
-                  { label: t('imageCopyAll'), isDisabled: !allText, onClick: () => void copyText(allText) },
-                  { label: t('imageTranslateAgain'), isDisabled: regions.length === 0 || runner.busy || noEngine, onClick: () => void translateAgain() },
-                ]}
-              />
               {saved && hasTranslation ? (
-                <Button label={t('imageDownload')} variant="primary" size="sm" icon={<Glyph name="download" />} isLoading={exporting} isDisabled={runner.busy} onClick={() => void download()} />
+                <Button label={t('imageTranslateAgain')} variant="primary" size="sm" isLoading={runner.busy} isDisabled={noEngine || options.engines.length === 0} onClick={() => void translateAgain()} />
               ) : (
                 <Button label={t('imageStart')} variant="primary" size="sm" isLoading={runner.busy} isDisabled={noEngine || options.engines.length === 0} onClick={() => void start()} />
               )}
@@ -269,7 +311,6 @@ export default function ImagePage() {
               <Button label={t('cancel')} variant="ghost" size="sm" onClick={runner.cancel} />
             </HStack>
           )}
-          <HStack justify="center"><DocOptions state={options} /></HStack>
           <StackItem size="fill">
             <ImageWorkbench
               image={job}
@@ -280,6 +321,7 @@ export default function ImagePage() {
               onDelete={remove}
               onRetranslate={(index) => void translateAgain([index])}
               onDraw={(box) => void addArea(box)}
+              headerAction={saved && hasTranslation ? <Button label={t('imageCopyAll')} variant="secondary" size="sm" icon={<Glyph name="copy" />} isDisabled={!allText} onClick={() => void copyAll()} /> : undefined}
             />
           </StackItem>
         </VStack>

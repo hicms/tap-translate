@@ -168,13 +168,24 @@ describe('workspace port', () => {
     await vi.waitFor(() => expect(hooks.onRequestEnd).toHaveBeenCalledOnce());
   });
 
-  it('ignores malformed messages', async () => {
+  it('ignores messages that name no request', async () => {
     const { client, server } = connectedPair(WORKSPACE_PORT_NAME);
     handleWorkspacePort(server as unknown as chrome.runtime.Port, hooks);
-    client.postMessage({ action: 'wsTranslate', requestId: 'x', text: '' });
     client.postMessage('nonsense');
+    client.postMessage({ action: 'wsTranslate', text: 'x' });
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(client.messages).toEqual([]);
+    expect(hooks.onRequestStart).not.toHaveBeenCalled();
+  });
+
+  it('answers a rejected request with an error instead of leaving the page waiting', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const error = await translateInWorkspace({ ...request, stylePrompt: 'x'.repeat(2001) }).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(TapTranslateError);
+    expect(error).toMatchObject({ code: 'RESPONSE_MALFORMED' });
+    expect((error as TapTranslateError).detail).toContain('stylePrompt');
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(hooks.onRequestStart).not.toHaveBeenCalled();
   });
 

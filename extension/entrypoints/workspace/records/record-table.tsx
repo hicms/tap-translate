@@ -5,7 +5,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Pagination } from '@astryxdesign/core/Pagination';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -17,6 +16,7 @@ import { useErrorText } from '../use-error-text';
 import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
 import { LanguagePair, TimeCell } from './record-cells';
+import { PageSkeleton } from '../components/page-skeleton';
 
 type Row<T> = T & Record<string, unknown>;
 
@@ -44,7 +44,7 @@ export function RecordTable<T extends RecordFields>({ list, columns, empty }: Ta
   if (list.loading && !list.hasData) {
     return (
       <VStack align="center" padding={8}>
-        <Spinner label={t('loading')} />
+        <PageSkeleton />
       </VStack>
     );
   }

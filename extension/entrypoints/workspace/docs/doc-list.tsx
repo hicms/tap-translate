@@ -7,7 +7,6 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Pagination } from '@astryxdesign/core/Pagination';
-import { Spinner } from '@astryxdesign/core/Spinner';
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -26,6 +25,7 @@ import { DownloadMenu } from './download-menu';
 import { RetranslateDialog } from './retranslate-dialog';
 import { STATUS_KEY, STATUS_VARIANT } from './status';
 import { useDocFailureText } from './use-doc-failure';
+import { PageSkeleton } from '../components/page-skeleton';
 
 type Row = DocRecord & Record<string, unknown>;
 
@@ -138,7 +138,7 @@ export function DocList({ group, reloadSignal, onOpen }: Props) {
   if (list.loading && !list.hasData) {
     body = (
       <VStack align="center" padding={8}>
-        <Spinner label={t('loading')} />
+        <PageSkeleton />
       </VStack>
     );
   } else if (list.error && !list.hasData) {

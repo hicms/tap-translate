@@ -103,7 +103,7 @@ export async function translatePage(config: PublicSessionConfig): Promise<PageRe
       failed: 0,
       total: 0,
       watching: false,
-      error: 'This site is disabled in TapTranslate site rules',
+      error: 'This site is disabled in 云译 site rules',
       code: 'PAGE_UNSUPPORTED',
       sessionId: config.sessionId,
     };

@@ -182,6 +182,21 @@ fieldset {
   justify-content: flex-end;
   margin-top: 24px;
 }
+.engine-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.engine-icon .provider-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.engine-icon .provider-icon.is-mono {
+  display: block;
+  background: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
 .provider-picker-icon {
   width: 24px;
   height: 24px;

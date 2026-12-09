@@ -35,8 +35,10 @@ import { invalidateChangedCache } from '../lib/cache';
 import { reconcileCloudSync, scheduleCloudSync, SYNC_ALARM } from '../lib/sync/cloud-sync';
 import { handleWorkspacePort, isWorkspacePort } from '../lib/workspace/background';
 import { WORKSPACE_PORT_NAME } from '../lib/workspace/protocol';
+import { stagePendingImage } from '../lib/workspace/image/handoff';
 
 const CONTEXT_MENU_ID = 'tap-translate-translate-selection';
+const IMAGE_MENU_ID = 'tap-translate-translate-image';
 const translateGate = createFairGate(GLOBAL_TRANSLATE_LIMIT);
 
 function isBatchRequest(msg: PortInboundMsg): msg is BatchRequestMsg {
@@ -89,6 +91,10 @@ export default defineBackground(() => {
     await ensureCatalogs();
     return getUiMessage('contextMenuTranslateSelection', null, uiLocale);
   });
+  const imageMenuManager = createContextMenuManager(IMAGE_MENU_ID, async (uiLocale) => {
+    await ensureCatalogs();
+    return getUiMessage('contextMenuTranslateImage', null, uiLocale);
+  }, ['image']);
 
   chrome.runtime.onInstalled.addListener((details) => {
     void (async () => {
@@ -101,7 +107,7 @@ export default defineBackground(() => {
       const settings = await getSettings();
       // Install/update/reload is the only lifecycle that creates the item.
       // Context menus persist across ordinary MV3 service-worker cold starts.
-      await contextMenuManager.recreate(settings.uiLocale);
+      await Promise.all([contextMenuManager.recreate(settings.uiLocale), imageMenuManager.recreate(settings.uiLocale)]);
     })();
   });
 
@@ -127,7 +133,10 @@ export default defineBackground(() => {
     if (area === 'sync' && changes.uiLocale) {
       void (async () => {
         const settings = await getSettings();
-        await contextMenuManager.updateOrRecreate(settings.uiLocale);
+        await Promise.all([
+          contextMenuManager.updateOrRecreate(settings.uiLocale),
+          imageMenuManager.updateOrRecreate(settings.uiLocale),
+        ]);
       })();
     }
   });
@@ -142,6 +151,10 @@ export default defineBackground(() => {
   });
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId === IMAGE_MENU_ID) {
+      void openImageInWorkspace(info, tab);
+      return;
+    }
     if (info.menuItemId !== CONTEXT_MENU_ID || !tab?.id) return;
     const tabId = tab.id;
     const frameId = typeof info.frameId === 'number' ? info.frameId : 0;
@@ -191,6 +204,20 @@ export default defineBackground(() => {
       }
     })();
   });
+
+  async function openImageInWorkspace(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab): Promise<void> {
+    if (!info.srcUrl) return;
+    try {
+      const pending = await stagePendingImage({
+        url: info.srcUrl,
+        tabId: tab?.id,
+        frameId: typeof info.frameId === 'number' ? info.frameId : 0,
+      });
+      await chrome.tabs.create({ url: chrome.runtime.getURL(`/workspace.html#/image?pending=${pending}`) });
+    } catch (error) {
+      console.warn('[TapTranslate] image translate: could not open the workspace', error);
+    }
+  }
 
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name === WORKSPACE_PORT_NAME) {

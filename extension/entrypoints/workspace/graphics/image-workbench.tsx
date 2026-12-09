@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HStack } from '@astryxdesign/core/HStack';
 import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -35,10 +35,12 @@ interface Props {
   onRetranslate?: (index: number) => void;
   /** A frame drawn on the image; leave out to hide the drawing switch. */
   onDraw?: (box: DrawnBox) => void;
+  /** Sits at the right of the blocks list header. */
+  headerAction?: ReactNode;
 }
 
 /** The image with its text blocks beside it: view mode, zoom, a list of editable blocks and drawing new ones. */
-export function ImageWorkbench({ image, regions, busy, busyIndices, isSrcEditable, onChange, onDelete, onRetranslate, onDraw }: Props) {
+export function ImageWorkbench({ image, regions, busy, busyIndices, isSrcEditable, onChange, onDelete, onRetranslate, onDraw, headerAction }: Props) {
   const t = useWorkspaceText();
   const wide = useMediaQuery(WIDE_QUERY);
   const [mode, setMode] = useState<ViewMode>('translated');
@@ -85,7 +87,10 @@ export function ImageWorkbench({ image, regions, busy, busyIndices, isSrcEditabl
   );
   const panel = (
     <VStack gap={2} height={wide ? '100%' : '40%'} width={wide ? PANEL_WIDTH : undefined}>
-      <Text weight="semibold">{t('regionsTitle', [regions.length])}</Text>
+      <HStack justify="between" align="center" gap={2}>
+        <Text weight="semibold">{t('regionsTitle', [regions.length])}</Text>
+        {headerAction}
+      </HStack>
       <StackItem size="fill" isScrollable>{list}</StackItem>
     </VStack>
   );
