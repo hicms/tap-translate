@@ -194,6 +194,8 @@ export async function parseDocument(bytes: Uint8Array, filename: string): Promis
   let paragraphs: ParsedParagraph[];
   if (ext === 'docx') {
     paragraphs = await parseDocx(bytes);
+  } else if (ext === 'pdf') {
+    paragraphs = await (await import('./doc-pdf')).parsePdf(bytes);
   } else {
     const text = decodeText(bytes);
     if (ext === 'srt' || ext === 'vtt') {

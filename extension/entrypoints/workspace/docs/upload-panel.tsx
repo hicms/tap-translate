@@ -6,7 +6,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import {
-  DocParseError, docExtOf, isSubtitleExt, MAX_DOC_BYTES, MAX_PARAGRAPHS, MAX_SUBTITLE_BYTES,
+  DocParseError, docExtOf, isSubtitleExt, MAX_DOC_BYTES, MAX_PARAGRAPHS, MAX_PDF_PAGES, MAX_SUBTITLE_BYTES,
   type DocParseErrorCode, type ParsedDocument,
 } from '../../../lib/workspace/doc-model';
 import { parseDocument } from '../../../lib/workspace/doc-parse';
@@ -21,7 +21,7 @@ import { otherLanguage, useDocOptions } from './use-doc-options';
 export type UploadKind = 'doc' | 'subtitle';
 
 // Both pages accept every supported type, so a file on the wrong page gets a hint about the right one.
-const ACCEPT = '.txt,.md,.markdown,.html,.htm,.docx,.srt,.vtt';
+const ACCEPT = '.txt,.md,.markdown,.html,.htm,.docx,.pdf,.srt,.vtt';
 const LIMIT_BYTES: Record<UploadKind, number> = { doc: MAX_DOC_BYTES, subtitle: MAX_SUBTITLE_BYTES };
 const ERROR_KEY: Record<DocParseErrorCode, WorkspaceKey> = {
   unsupported: 'docErrUnsupported',
@@ -29,6 +29,8 @@ const ERROR_KEY: Record<DocParseErrorCode, WorkspaceKey> = {
   empty: 'docErrEmpty',
   tooLong: 'docErrTooLong',
   broken: 'docErrBroken',
+  noText: 'docErrNoText',
+  tooManyPages: 'docErrTooManyPages',
 };
 
 interface Props {
@@ -53,7 +55,7 @@ export function UploadPanel({ kind, isDisabled, onStarted }: Props) {
   const [starting, setStarting] = useState(false);
   const limitMb = LIMIT_BYTES[kind] / (1024 * 1024);
 
-  const describe = (code: DocParseErrorCode) => t(ERROR_KEY[code], [code === 'tooLong' ? MAX_PARAGRAPHS : limitMb]);
+  const describe = (code: DocParseErrorCode) => t(ERROR_KEY[code], [code === 'tooLong' ? MAX_PARAGRAPHS : code === 'tooManyPages' ? MAX_PDF_PAGES : limitMb]);
 
   const choose = async (value: File | File[] | null) => {
     const file = Array.isArray(value) ? value[0] ?? null : value;

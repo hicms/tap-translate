@@ -40,9 +40,9 @@ export function exportFormats(ext: DocExt): ExportFormat[] {
   return isSubtitleExt(ext) ? ['txt', 'md', 'html', 'docx', 'srt', 'vtt'] : ['txt', 'md', 'html', 'docx'];
 }
 
-/** The format that matches the source file. */
+/** The format that matches the source file; a PDF cannot be written back, so it becomes plain text. */
 export function defaultFormat(ext: DocExt): ExportFormat {
-  return ext;
+  return ext === 'pdf' ? 'txt' : ext;
 }
 
 /** The translation, or the original when a paragraph has none (not translated yet, or skipped on purpose). */

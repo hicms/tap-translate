@@ -1,12 +1,13 @@
 // Shared vocabulary of the document and subtitle translation: what a file may be, and what a parsed one looks like.
 
-export const DOC_EXTS = ['txt', 'md', 'html', 'docx', 'srt', 'vtt'] as const;
+export const DOC_EXTS = ['txt', 'md', 'html', 'docx', 'pdf', 'srt', 'vtt'] as const;
 export type DocExt = (typeof DOC_EXTS)[number];
 
 export const SUBTITLE_EXTS: readonly DocExt[] = ['srt', 'vtt'];
 
 export const MAX_DOC_BYTES = 20 * 1024 * 1024;
 export const MAX_SUBTITLE_BYTES = 5 * 1024 * 1024;
+export const MAX_PDF_PAGES = 300;
 export const MAX_PARAGRAPHS = 2000;
 /** A paragraph longer than this is cut at line or sentence ends so one request stays small. */
 export const MAX_PARAGRAPH_CHARS = 4000;
@@ -57,7 +58,7 @@ export interface ParsedDocument {
   sample: string;
 }
 
-export type DocParseErrorCode = 'unsupported' | 'tooLarge' | 'empty' | 'tooLong' | 'broken';
+export type DocParseErrorCode = 'unsupported' | 'tooLarge' | 'empty' | 'tooLong' | 'broken' | 'noText' | 'tooManyPages';
 
 export class DocParseError extends Error {
   constructor(readonly code: DocParseErrorCode) {

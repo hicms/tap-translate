@@ -3,6 +3,7 @@ import path from 'node:path';
 import { seedSettings } from './helpers/ext-control';
 import { extTest, expectExt as expect } from './helpers/ext-fixture';
 import { startMockServer, type MockServer } from './helpers/mock-server';
+import { makePdf } from '../tests/helpers/make-pdf';
 
 const test = extTest.extend<{ mock: MockServer }>({
   mock: async ({ extContext, extensionId }, use) => {
@@ -23,6 +24,15 @@ test('a document and a subtitle file are translated in the page, read, edited an
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`chrome-extension://${extensionId}/workspace.html#/doc`);
   const qa = process.env.TAP_TRANSLATE_QA_DIR;
+
+  // pdf.js runs in its own worker here, which the unit tests cannot cover.
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'paper.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(makePdf([[{ text: 'Hello from a PDF.', x: 72, y: 700 }], [{ text: 'Second page.', x: 72, y: 700 }]])),
+  });
+  await expect(page.getByText('Paragraphs: 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Choose another file' }).click();
 
   await page.locator('input[type="file"]').setInputFiles({
     name: 'notes.txt',
