@@ -46,7 +46,7 @@ describe('workspace shell', () => {
   it('redirects an unknown route to the first page and marks its navigation item selected', async () => {
     await mount('zh-CN', '#/does-not-exist');
     expect(window.location.hash).toBe('#/text');
-    const link = [...container.querySelectorAll<HTMLAnchorElement>('nav a')].find((a) => a.textContent === '文字');
+    const link = [...container.querySelectorAll<HTMLAnchorElement>('nav a')].find((a) => a.textContent === '文字翻译');
     expect(link?.getAttribute('href')).toBe('#/text');
     expect(link?.getAttribute('aria-current')).toBe('page');
     expect(container.querySelector('h1')?.textContent).toBe('文字翻译');
@@ -115,7 +115,7 @@ describe('workspace shell', () => {
 
 describe('workspace messages', () => {
   it('uses Simplified Chinese for zh-CN and English for every other locale', () => {
-    expect(workspaceMessage('navText', undefined, 'zh-CN')).toBe('文字');
+    expect(workspaceMessage('navText', undefined, 'zh-CN')).toBe('文字翻译');
     expect(workspaceMessage('navText', undefined, 'en')).toBe('Text');
     expect(workspaceMessage('navText', undefined, 'zh-TW')).toBe('Text');
   });
