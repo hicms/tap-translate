@@ -31,22 +31,16 @@ describe('openWorkspaceWindow', () => {
     tabsCreate.mockResolvedValue({ id: 3 });
   });
 
-  it('opens the workspace in its own window', async () => {
+  it('opens the workspace in a normal tab, never a new window', async () => {
     installChrome(true);
 
     await openWorkspaceWindow();
 
-    expect(windowsCreate).toHaveBeenCalledWith({
-      url: 'chrome-extension://ext-id/workspace.html',
-      type: 'popup',
-      width: 1280,
-      height: 860,
-      focused: true,
-    });
-    expect(tabsCreate).not.toHaveBeenCalled();
+    expect(tabsCreate).toHaveBeenCalledWith({ url: 'chrome-extension://ext-id/workspace.html' });
+    expect(windowsCreate).not.toHaveBeenCalled();
   });
 
-  it('focuses the window that already shows the workspace', async () => {
+  it('focuses the tab that already shows the workspace', async () => {
     installChrome(true);
     tabsQuery.mockResolvedValue([{ id: 4, windowId: 9, url: 'chrome-extension://ext-id/workspace.html#/text' }]);
 
@@ -54,10 +48,11 @@ describe('openWorkspaceWindow', () => {
 
     expect(tabsUpdate).toHaveBeenCalledWith(4, { active: true });
     expect(windowsUpdate).toHaveBeenCalledWith(9, { focused: true });
+    expect(tabsCreate).not.toHaveBeenCalled();
     expect(windowsCreate).not.toHaveBeenCalled();
   });
 
-  it('sends an open workspace window to the requested page before focusing it', async () => {
+  it('sends an open workspace tab to the requested page before focusing it', async () => {
     installChrome(true);
     tabsQuery.mockResolvedValue([{ id: 4, windowId: 9, url: 'chrome-extension://ext-id/workspace.html#/text' }]);
 
@@ -65,19 +60,19 @@ describe('openWorkspaceWindow', () => {
 
     expect(tabsUpdate).toHaveBeenCalledWith(4, { url: 'chrome-extension://ext-id/workspace.html#/image?pending=abc', active: true });
     expect(windowsUpdate).toHaveBeenCalledWith(9, { focused: true });
-    expect(windowsCreate).not.toHaveBeenCalled();
+    expect(tabsCreate).not.toHaveBeenCalled();
   });
 
-  it('falls back to a tab when the window cannot be created', async () => {
+  it('opens a new tab when reusing the existing one fails', async () => {
     installChrome(true);
-    windowsCreate.mockRejectedValue(new Error('unsupported'));
+    tabsQuery.mockRejectedValue(new Error('unsupported'));
 
     await openWorkspaceWindow();
 
     expect(tabsCreate).toHaveBeenCalledWith({ url: 'chrome-extension://ext-id/workspace.html' });
   });
 
-  it('falls back to a tab when the browser has no windows API', async () => {
+  it('works when the browser has no windows API', async () => {
     installChrome(false);
 
     await openWorkspaceWindow('#/image?pending=abc');
