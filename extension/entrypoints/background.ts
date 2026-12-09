@@ -36,6 +36,7 @@ import { reconcileCloudSync, scheduleCloudSync, SYNC_ALARM } from '../lib/sync/c
 import { handleWorkspacePort, isWorkspacePort } from '../lib/workspace/background';
 import { WORKSPACE_PORT_NAME } from '../lib/workspace/protocol';
 import { stagePendingImage } from '../lib/workspace/image/handoff';
+import { openWorkspaceWindow } from '../lib/workspace/window';
 
 const CONTEXT_MENU_ID = 'tap-translate-translate-selection';
 const IMAGE_MENU_ID = 'tap-translate-translate-image';
@@ -213,7 +214,7 @@ export default defineBackground(() => {
         tabId: tab?.id,
         frameId: typeof info.frameId === 'number' ? info.frameId : 0,
       });
-      await chrome.tabs.create({ url: chrome.runtime.getURL(`/workspace.html#/image?pending=${pending}`) });
+      await openWorkspaceWindow(`#/image?pending=${pending}`);
     } catch (error) {
       console.warn('[TapTranslate] image translate: could not open the workspace', error);
     }

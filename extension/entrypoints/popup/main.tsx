@@ -6,6 +6,7 @@ import { LocaleProvider, languageKey, useLocale } from '../../ui/locale';
 import { SUPPORTED_TARGET_LANGS } from '../../lib/settings/schema';
 import { formatUiNumber, getUiPluralMessage } from '../../lib/i18n';
 import type { Settings, TargetLang, TranslationMode } from '../../lib/types';
+import { openWorkspaceWindow } from '../../lib/workspace/window';
 import { usePopup } from './use-popup';
 import { QuickTextPanel } from './quick-text';
 import { SettingsIcon, WorkspaceIcon } from './icons';
@@ -98,7 +99,7 @@ function Popup({ settings }: { settings: Settings }) {
             icon={<WorkspaceIcon />}
             label={t('openWorkspace')}
             onClick={() => {
-              void chrome.tabs.create({ url: chrome.runtime.getURL('/workspace.html') });
+              void openWorkspaceWindow();
             }}
           />
         </div>
