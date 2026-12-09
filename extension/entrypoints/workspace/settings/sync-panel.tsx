@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Dialog } from '../../ui/dialog';
-import { useLocale, type Translate } from '../../ui/locale';
-import { BackupError } from '../../lib/backup/errors';
-import { getSettings } from '../../lib/settings/storage';
+import { Dialog } from '../../../ui/dialog';
+import { useLocale, type Translate } from '../../../ui/locale';
+import { BackupError } from '../../../lib/backup/errors';
+import { getSettings } from '../../../lib/settings/storage';
 import {
   cloudSyncStatus, reconcileCloudSync, signInCloudSync, signOutCloudSync,
   type CloudSyncStatus, type SyncChange, type SyncOp,
-} from '../../lib/sync/cloud-sync';
-import { GitHubAuthError, startDeviceLogin, waitForDeviceToken, type DeviceLogin } from '../../lib/sync/github-auth';
-import { GITHUB_CLIENT_ID } from '../../lib/sync/github-client';
-import type { Settings } from '../../lib/types';
+} from '../../../lib/sync/cloud-sync';
+import { GitHubAuthError, startDeviceLogin, waitForDeviceToken, type DeviceLogin } from '../../../lib/sync/github-auth';
+import { GITHUB_CLIENT_ID } from '../../../lib/sync/github-client';
+import type { Settings } from '../../../lib/types';
 import './sync.css';
 
 const GITHUB_AUTHORIZATIONS_URL = 'https://github.com/settings/applications';

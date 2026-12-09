@@ -5,7 +5,7 @@ import { testConnection } from '../lib/provider/connection';
 import { defaultModelParameters } from '../lib/settings/model-parameters';
 import { parseSettings, providerFingerprint } from '../lib/settings/schema';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
-import { optionsDraft, readOptions } from '../entrypoints/options/draft';
+import { optionsDraft, readOptions } from '../entrypoints/workspace/settings/draft';
 import { parseFullBackup } from '../lib/settings/backup';
 import type { ModelParameters } from '../lib/types';
 

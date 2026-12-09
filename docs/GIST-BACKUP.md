@@ -158,7 +158,7 @@ Gist API 对单文件内容可能截断；出现 `truncated` 时只读取该备�
 
 ## 模块职责和复用
 
-本期没有独立服务器。选项页调用扩展内部业务模块，模块直连 GitHub；不复用翻译供应商的代理、API Key、URL 或自定义请求头。不增加内容脚本可调用的 Gist 消息入口。手动操作在选项页进行，关闭页面可能中断网络请求，按上述待确认状态恢复。
+本期没有独立服务器。工作台设置页调用扩展内部业务模块，模块直连 GitHub；不复用翻译供应商的代理、API Key、URL 或自定义请求头。不增加内容脚本可调用的 Gist 消息入口。手动操作在工作台设置页进行，关闭页面可能中断网络请求，按上述待确认状态恢复。
 
 | 位置 | 职责和改动 |
 |---|---|
@@ -168,9 +168,9 @@ Gist API 对单文件内容可能截断；出现 `truncated` 时只读取该备�
 | `lib/backup/github.ts` | GitHub HTTP、分页、固定 revision 读取、超时、限流、请求和响应大小边界 |
 | `lib/backup/gist.ts` | 连接状态、发现、上传、结果核对、下载编排；不直接写设置 |
 | `lib/backup/compare.ts` | 稳定序列化及摘要；对象键排序，语义数组保序；忽略 createdAt、revision、缓存及设备来源，其他设置和秘密变化均参与比较。明确上传采集守卫包含权限清单，恢复变更守卫排除授权新增；两者不能混用 |
-| `entrypoints/options/data-panel.tsx` | 页面编排，保留现有文件按钮，移除重复的预览 JSX |
-| `entrypoints/options/import-preview.tsx` | 文件和 Gist 共用预览、权限提示、确认和错误展示 |
-| `entrypoints/options/gist-panel.tsx` | 状态卡、连接表单、历史和动作；使用现有 UI 组件，状态与服务结果一致 |
+| `entrypoints/workspace/settings/data-panel.tsx` | 页面编排，保留现有文件按钮，移除重复的预览 JSX |
+| `entrypoints/workspace/settings/import-preview.tsx` | 文件和 Gist 共用预览、权限提示、确认和错误展示 |
+| `entrypoints/workspace/settings/gist-panel.tsx` | 状态卡、连接表单、历史和动作；使用现有 UI 组件，状态与服务结果一致 |
 | `wxt.config.ts`、本地化和隐私说明 | 核对可选权限、Firefox 数据传输声明；修订 `privacyTextDestination` 和 `privacySecretsLocal` 的绝对措辞，说明启用 Gist 后缓存与凭据会加密发送到 GitHub；关闭时保持当前行为 |
 
 不新增云服务插件架构，不实现多云适配器或复制第二套恢复引擎。每个新增手写源文件不超过 1000 行；UI 和 HTTP/加密分开。令牌未解锁时不自动访问 GitHub。没有常驻轮询、alarms 权限或后台自动上传。

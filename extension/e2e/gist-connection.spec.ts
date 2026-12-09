@@ -40,8 +40,8 @@ test('Gist encrypts, previews, restores, undoes and resumes after refresh', asyn
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.goto(`chrome-extension://${extensionId}/options.html#section-data`);
-  await expect(page).toHaveTitle(/TapTranslate/);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/data`);
+  await expect(page).toHaveTitle(/云译/);
   await expect(page.locator('#section-data')).toBeVisible();
   await expect(page.locator('vite-error-overlay')).toHaveCount(0);
   await connect(page);
@@ -115,7 +115,7 @@ test('Gist lost responses reconcile without duplicate uploads and stale previews
   await routeGitHub(extContext, mock);
   await seedSettings(extContext, extensionId, { apiBase: 'https://api.deepseek.com', uiLocale: 'en', targetLang: 'en' });
   const page = await extContext.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html#section-data`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/data`);
   await connect(page);
   mock.loseCreateResponse = true;
   await backup(page);
@@ -142,7 +142,7 @@ test('Gist resumes in a reopened settings page and clears expired credentials', 
   const mock = new MockGitHub();
   await routeGitHub(extContext, mock);
   await seedSettings(extContext, extensionId, { apiBase: 'https://api.deepseek.com', uiLocale: 'en', targetLang: 'en' });
-  const url = `chrome-extension://${extensionId}/options.html#section-data`;
+  const url = `chrome-extension://${extensionId}/workspace.html#/settings/data`;
   const first = await extContext.newPage();
   await first.goto(url);
   await connect(first);

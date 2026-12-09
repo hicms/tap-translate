@@ -6,7 +6,7 @@ import { siteProfiles } from '../lib/sites';
 import { normalizeSiteContentRules, SITE_CONTENT_LIMITS, SiteContentValidationError } from '../lib/sites/validation';
 import { createDefaultSettings, providerFingerprint } from '../lib/settings/schema';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
-import { optionsDraft, readOptions, readSitePrompt } from '../entrypoints/options/draft';
+import { optionsDraft, readOptions, readSitePrompt } from '../entrypoints/workspace/settings/draft';
 import type { Settings } from '../lib/types';
 
 const t = (key: string) => key;

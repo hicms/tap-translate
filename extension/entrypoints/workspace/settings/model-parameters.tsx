@@ -1,9 +1,9 @@
 import { Button } from '@astryxdesign/core/Button';
-import { Input, Select, Textarea } from '../../ui/fields';
-import { useLocale } from '../../ui/locale';
-import { defaultModelParameters } from '../../lib/settings/model-parameters';
-import { DEFAULT_MODEL_SCHEDULING } from '../../lib/settings/schema';
-import { resolveThinking } from '../../lib/provider/thinking';
+import { Input, Select, Textarea } from '../../../ui/fields';
+import { useLocale } from '../../../ui/locale';
+import { defaultModelParameters } from '../../../lib/settings/model-parameters';
+import { DEFAULT_MODEL_SCHEDULING } from '../../../lib/settings/schema';
+import { resolveThinking } from '../../../lib/provider/thinking';
 import { modelDraft, numericParameters, readModel, type ModelDraft, type ProviderDraft } from './draft';
 
 export function ModelParametersEditor({

@@ -1,8 +1,8 @@
 import { Button } from '@astryxdesign/core/Button';
-import { Dialog } from '../../ui/dialog';
-import { useLocale } from '../../ui/locale';
-import type { PreparedImport } from '../../lib/settings/backup';
-import { siteProfiles } from '../../lib/sites';
+import { Dialog } from '../../../ui/dialog';
+import { useLocale } from '../../../ui/locale';
+import type { PreparedImport } from '../../../lib/settings/backup';
+import { siteProfiles } from '../../../lib/sites';
 
 export const backupLabels: Record<string, string> = {
   apiBase: 'apiBaseUrl', connectionMode: 'connectionMode', apiKey: 'apiKey', model: 'model',

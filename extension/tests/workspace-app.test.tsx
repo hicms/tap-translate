@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceApp } from '../entrypoints/workspace/app';
 import { workspaceMessage } from '../lib/workspace/messages';
 import type { Settings } from '../lib/types';
+import { shippedMessages } from './helpers/shipped-messages';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // jsdom has no CSS.escape, which Astryx dialogs call while mounting.
@@ -30,17 +31,22 @@ async function mount(locale: Settings['uiLocale'], hash: string) {
   }
 }
 
+beforeEach(() => {
+  vi.stubGlobal('chrome', { i18n: { getMessage: shippedMessages('zh_CN') } });
+});
+
 afterEach(() => {
   act(() => root.unmount());
   document.body.replaceChildren();
   window.location.hash = '';
+  vi.unstubAllGlobals();
 });
 
 describe('workspace shell', () => {
   it('redirects an unknown route to the first page and marks its navigation item selected', async () => {
     await mount('zh-CN', '#/does-not-exist');
     expect(window.location.hash).toBe('#/text');
-    const link = [...container.querySelectorAll<HTMLAnchorElement>('nav a')].find((a) => a.textContent === '文字翻译');
+    const link = [...container.querySelectorAll<HTMLAnchorElement>('nav a')].find((a) => a.textContent === '文字');
     expect(link?.getAttribute('href')).toBe('#/text');
     expect(link?.getAttribute('aria-current')).toBe('page');
     expect(container.querySelector('h1')?.textContent).toBe('文字翻译');
@@ -51,7 +57,7 @@ describe('workspace shell', () => {
     expect(container.querySelector('h1')?.textContent).toBe('Text translation');
   });
 
-  it('keeps the saved pages under one entry at the foot of the rail and opens them from its menu', async () => {
+  it('keeps the saved pages and the settings under one entry at the foot of the rail and opens them from its menu', async () => {
     await mount('zh-CN', '#/history');
     const nav = container.querySelector('nav')!;
     const trigger = nav.querySelector<HTMLButtonElement>('button[aria-haspopup]')!;
@@ -70,7 +76,27 @@ describe('workspace shell', () => {
       ['我的收藏', '#/favorites'],
       ['术语库', '#/glossaries'],
       ['翻译风格', '#/styles'],
+      ['翻译服务', '#/settings/connection'],
+      ['阅读偏好', '#/settings/reading'],
+      ['网站规则', '#/settings/sites'],
+      ['数据隐私', '#/settings/data'],
     ]);
+    // Every row carries an icon, and each settings section has its own.
+    const icons = items.map((item) => item.querySelector('img')?.getAttribute('src'));
+    expect(icons).toEqual([
+      'workspace/icons/clock.png',
+      'workspace/icons/star.png',
+      'workspace/icons/glossary.png',
+      'workspace/icons/sparkle.png',
+      'workspace/icons/plug.png',
+      'workspace/icons/eye.png',
+      'workspace/icons/globe.png',
+      'workspace/icons/database.png',
+    ]);
+    // A divider sets the settings apart from the saved pages.
+    const divider = document.querySelector('[role="separator"]')!;
+    expect(items[3]!.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(divider.compareDocumentPosition(items[4]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await act(async () => {
       items[1]!.click();
@@ -89,7 +115,7 @@ describe('workspace shell', () => {
 
 describe('workspace messages', () => {
   it('uses Simplified Chinese for zh-CN and English for every other locale', () => {
-    expect(workspaceMessage('navText', undefined, 'zh-CN')).toBe('文字翻译');
+    expect(workspaceMessage('navText', undefined, 'zh-CN')).toBe('文字');
     expect(workspaceMessage('navText', undefined, 'en')).toBe('Text');
     expect(workspaceMessage('navText', undefined, 'zh-TW')).toBe('Text');
   });

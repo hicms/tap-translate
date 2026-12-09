@@ -6,24 +6,24 @@ import type {
   Settings,
   SiteContentRule,
   SiteRule,
-} from '../../lib/types';
+} from '../../../lib/types';
 import {
   INPUT_TRANSLATE_INTERVAL,
   activeProviderFields,
   normalizeCustomHeaders,
   normalizeSiteHost,
   providerConfigSchema,
-} from '../../lib/settings/schema';
-import { parseThinkingPatch } from '../../lib/settings/thinking-override';
-import { resolveThinking } from '../../lib/provider/thinking';
-import { siteProfiles } from '../../lib/sites';
+} from '../../../lib/settings/schema';
+import { parseThinkingPatch } from '../../../lib/settings/thinking-override';
+import { resolveThinking } from '../../../lib/provider/thinking';
+import { siteProfiles } from '../../../lib/sites';
 import {
   normalizeSiteContentRules,
   normalizeSitePrompt,
   SITE_CONTENT_LIMITS,
   SiteContentValidationError,
-} from '../../lib/sites/validation';
-import type { Translate } from '../../ui/locale';
+} from '../../../lib/sites/validation';
+import type { Translate } from '../../../ui/locale';
 
 export const numericParameters = [
   'temperature',

@@ -7,7 +7,7 @@ import { LOBE_ICONS } from '../lib/provider/lobe-icons.generated';
 import { createDefaultSettings, providerConfigSchema } from '../lib/settings/schema';
 import { prepareSettingsImport } from '../lib/settings/transfer';
 import { localItems, settingsFromItems } from '../lib/sync/items';
-import { optionsDraft, readOptions } from '../entrypoints/options/draft';
+import { optionsDraft, readOptions } from '../entrypoints/workspace/settings/draft';
 
 const t = (key: string) => key;
 const provider = () => createDefaultSettings().providers[0]!;

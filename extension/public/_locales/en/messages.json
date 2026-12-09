@@ -35,9 +35,6 @@
   "siteAuto": {
     "message": "Auto-translate this site"
   },
-  "optionsTitle": {
-    "message": "云译 Settings"
-  },
   "apiBaseUrl": {
     "message": "API base URL"
   },
@@ -482,9 +479,6 @@
   "progressLabel": {
     "message": "Translation progress"
   },
-  "optionsNavLabel": {
-    "message": "Settings sections"
-  },
   "navConnection": {"message": "Services"},
   "navReading": {
     "message": "Reading"
@@ -493,20 +487,11 @@
     "message": "Sites"
   },
   "navData": {"message": "Data"},
-  "sectionConnection": {
-    "message": "Connection"
-  },
-  "sectionReading": {
-    "message": "Translation & display"
-  },
   "sectionReadingHint": {
     "message": "Choose interface and translation defaults for new pages. Site rules can override translation defaults."
   },
   "sectionSites": {
     "message": "Sites"
-  },
-  "sectionData": {
-    "message": "Data & privacy"
   },
   "sectionDataHint": {
     "message": "Translated text goes only to your configured API. API keys and custom headers stay on this device; non-secret preferences may sync with your browser account."

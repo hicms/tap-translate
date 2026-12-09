@@ -12,7 +12,7 @@ test.describe('options connection test', () => {
     const mock = await startMockServer();
     try {
       const options = await extContext.newPage();
-      await options.goto(`chrome-extension://${extensionId}/options.html`);
+      await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
       await expect(options.locator('#testConnectionBtn')).toBeVisible();
 
       await optionsLocale(options, 'en');
@@ -42,7 +42,7 @@ test.describe('options connection test', () => {
     mock.setMode('auth_fail');
     try {
       const options = await extContext.newPage();
-      await options.goto(`chrome-extension://${extensionId}/options.html`);
+      await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
       await optionsLocale(options, 'en');
     await advancedSettings(options);
       await showServiceField(options, '#apiBase input');
@@ -68,7 +68,7 @@ test.describe('options connection test', () => {
     const mock = await startMockServer();
     try {
       const options = await extContext.newPage();
-      await options.goto(`chrome-extension://${extensionId}/options.html`);
+      await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
       await optionsLocale(options, 'en');
     await advancedSettings(options);
       await options.locator('#addProviderBtn').click();
@@ -97,7 +97,7 @@ test.describe('options connection test', () => {
 test.describe('provider and model workbench', () => {
   test('adds Ark Agent Plan from options and fills the same preset in onboarding', async ({ extContext, extensionId }) => {
     const options = await extContext.newPage();
-    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
     await optionsLocale(options, 'zh-CN');
     await advancedSettings(options);
     await options.locator('#addProviderBtn').click();
@@ -128,7 +128,7 @@ test.describe('provider and model workbench', () => {
     options.on('pageerror', (error) => errors.push(error.message));
     options.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await options.setViewportSize({ width: 1440, height: 1050 });
-    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
     await expect(options.locator('[data-service-model]')).toHaveCount(1);
     await optionsLocale(options, 'en');
     await advancedSettings(options);
@@ -219,7 +219,7 @@ test.describe('provider and model workbench', () => {
     await expect(options.locator('#serviceList .service-group')).toHaveCount(1);
     await options.locator('#discardBtn').click();
     await expect(options.locator('#serviceList .service-group')).toHaveCount(2);
-    await expect(options).toHaveTitle(/TapTranslate/);
+    await expect(options).toHaveTitle(/云译/);
     await optionsLocale(options, 'zh-CN');
     await advancedSettings(options);
     await expect(options.locator('#frequencyPenalty label')).toHaveText('Frequency Penalty ∙ 必填');

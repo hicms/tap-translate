@@ -1,4 +1,5 @@
 import { selectOption, expectSelection } from './helpers/astryx-controls';
+import { settingsTab } from './helpers/options-ui';
 import { extTest as test, expectExt as expect } from './helpers/ext-fixture';
 import { getTabId, seedSettings } from './helpers/ext-control';
 import { startMockServer } from './helpers/mock-server';
@@ -71,7 +72,7 @@ test('React onboarding tests connection and saves a session-only key', async ({ 
     expect(JSON.stringify(stored.sync)).not.toContain('onboarding-session-secret');
     expect(JSON.stringify(stored.session)).toContain('onboarding-session-secret');
     const options = await extContext.newPage();
-    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
     await expect(options.locator('#apiKey input')).toHaveValue('onboarding-session-secret');
   } finally { await mock.close(); }
 });
@@ -83,7 +84,7 @@ test('React data controls export all data after confirmation and import legacy f
     await chrome.storage.local.set({ customHeaders: { 'X-Private': 'export-test-header' }, tapTranslateProviderSecrets: secrets });
   });
   const page = await extContext.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html#section-data`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/data`);
   async function download() {
     const pending = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
@@ -114,7 +115,7 @@ test('React data controls export all data after confirmation and import legacy f
   await page.reload();
   const after = await download();
   expect(JSON.parse(after).settings.targetLang).toBe('fr');
-  await page.locator('[data-section-nav="section-connection"]').click();
+  await settingsTab(page, 'connection');
   await expect(page.locator('#apiKey input')).toHaveValue('export-test-secret');
 });
 
@@ -122,7 +123,7 @@ test('custom site drafts stay editable at built-in domain prefixes and unrelated
   await seedSettings(extContext, extensionId, { apiBase: 'https://api.example.com/v1', uiLocale: 'en', targetLang: 'en' });
   await sw.evaluate(() => chrome.storage.sync.set({ siteRules: [{ host: 'custom.example', disabled: true }, { host: 'github.com', disabled: true }] }));
   const page = await extContext.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/sites`);
   await page.locator('#addSiteRuleBtn').click();
   const card = page.locator('.site-card:visible');
   const host = card.locator('input[data-field="host"]');
@@ -136,7 +137,7 @@ test('custom site drafts stay editable at built-in domain prefixes and unrelated
   await expect(host).toHaveValue('github.com.example.org');
   await card.locator('[data-action="remove-site"]').click();
   await sw.evaluate(() => chrome.storage.sync.set({ siteRules: [{ host: 'concurrent.example', disabled: true }] }));
-  await page.locator('[data-section-nav="section-reading"]').click();
+  await settingsTab(page, 'reading');
   await selectOption(page.locator('#targetLang'), 'fr');
   await page.locator('#saveBtn').click();
   await expect(page.locator('#saveStatus')).toContainText('Saved');

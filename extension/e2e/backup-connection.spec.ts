@@ -22,8 +22,8 @@ test('full backup download, preview and restore preserves credentials, rules, ca
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    await page.goto(`chrome-extension://${extensionId}/options.html#section-data`);
-    await expect(page).toHaveTitle(/TapTranslate/);
+    await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/data`);
+    await expect(page).toHaveTitle(/云译/);
     await expect(page.locator('#section-data')).toBeVisible();
     await expect(page.locator('#fullBackupBtn')).toHaveCount(0);
     await expect(page.locator('#includeSecrets')).toHaveCount(0);

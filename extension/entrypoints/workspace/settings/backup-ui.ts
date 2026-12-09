@@ -1,6 +1,6 @@
-import { BackupError } from '../../lib/backup/errors';
-import { BackupRestoreError } from '../../lib/settings/backup';
-import type { Translate } from '../../ui/locale';
+import { BackupError } from '../../../lib/backup/errors';
+import { BackupRestoreError } from '../../../lib/settings/backup';
+import type { Translate } from '../../../ui/locale';
 
 export function backupErrorText(error: unknown, t: Translate): string {
   if (error instanceof BackupRestoreError) return t(error.rollbackFailures.length ? 'gistRollbackFailed' : 'gistRollbackDone');

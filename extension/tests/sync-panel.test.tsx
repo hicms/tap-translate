@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SyncPanel } from '../entrypoints/options/sync-panel';
+import { SyncPanel } from '../entrypoints/workspace/settings/sync-panel';
 import { cloudSyncStatus, reconcileCloudSync, signInCloudSync, signOutCloudSync, type CloudSyncStatus } from '../lib/sync/cloud-sync';
 import { GitHubAuthError, startDeviceLogin, waitForDeviceToken } from '../lib/sync/github-auth';
 import { createDefaultSettings } from '../lib/settings/schema';

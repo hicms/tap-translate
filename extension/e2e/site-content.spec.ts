@@ -15,8 +15,8 @@ test('site content editor: browse, validate, inspect, save, restart and restore'
     const errors: string[] = [];
     options.on('pageerror', error => errors.push(error.message));
     options.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    await options.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
-    await expect(options).toHaveTitle(/TapTranslate/);
+    await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/sites`);
+    await expect(options).toHaveTitle(/云译/);
     await expect(options.locator('#section-sites')).toBeVisible();
     const github = options.locator('.site-card[data-builtin]').first();
     await options.locator('[data-site-host="github.com"]').click();
@@ -161,7 +161,7 @@ test('each iframe receives its own host rules and check rejects a different acti
     await expect(child.locator('#p2 .tap-translate-target')).toHaveCount(1);
 
     const options = await extContext.newPage();
-    await options.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
+    await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/sites`);
     const github = options.locator('.site-card[data-builtin]').first();
     await options.locator('[data-site-host="github.com"]').click();
     await github.locator('[data-editor-tab="content"]').click();
@@ -180,7 +180,7 @@ test('a draft check requests only the ungranted HTTPS host and retains the draft
   await page.route('https://rules.example.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Synthetic permission fixture</title><p>Local synthetic text.</p>' }));
   await page.goto('https://rules.example.test/article');
   const options = await extContext.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
+  await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/sites`);
   await options.locator('#addSiteRuleBtn').click();
   const card = options.locator('.site-card:not([data-builtin])');
   await card.locator('[data-field="host"]').fill('rules.example.test');
@@ -235,7 +235,7 @@ test('site translation hint: built-in is inherited, a custom hint reaches the mo
     await page.goto(mock.fixtureUrl('article.html'));
     const tabId = await getTabId(page, sw);
     const options = await extContext.newPage();
-    await options.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
+    await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/sites`);
 
     const github = options.locator('.site-card[data-builtin]').first();
     await options.locator('[data-site-host="github.com"]').click();

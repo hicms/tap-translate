@@ -12,6 +12,8 @@ import { explainInWorkspace, translateInWorkspace } from '../lib/workspace/clien
 import { workspaceStore } from '../lib/workspace/store';
 
 vi.mock('../lib/workspace/client', () => ({ translateInWorkspace: vi.fn(), explainInWorkspace: vi.fn() }));
+// A workspace without any provider cannot occur once the settings page is open, so the page is stood in for here.
+vi.mock('../entrypoints/workspace/pages/settings', () => ({ default: () => null }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // jsdom has no CSS.escape, which Astryx dialogs call while mounting.
@@ -99,7 +101,6 @@ beforeEach(async () => {
   const permissions = { contains: vi.fn(async () => true), request: vi.fn(async () => true) };
   vi.stubGlobal('chrome', {
     permissions,
-    runtime: { openOptionsPage: vi.fn() },
     i18n: { getMessage: (key: string) => key },
   });
 });
@@ -117,7 +118,7 @@ describe('text translation page', () => {
     expect(contains('Connect a model first')).toBe(true);
     expect(isDisabled(button('Translate'))).toBe(true);
     await click('Open settings');
-    expect((globalThis as unknown as { chrome: { runtime: { openOptionsPage: () => void } } }).chrome.runtime.openOptionsPage).toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/settings/connection');
   });
 
   it('translates typed text through the chosen engine, streams it, and records the history', async () => {

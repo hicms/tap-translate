@@ -12,7 +12,7 @@ const defaultModel = (page: Page) => page.evaluate(async () => {
 
 async function open(page: Page, extensionId: string): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
   await optionsLocale(page, 'en');
   await expect(items(page)).toHaveCount(1);
 }

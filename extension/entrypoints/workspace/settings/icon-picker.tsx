@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Dialog } from '../../ui/dialog';
-import { Input } from '../../ui/fields';
-import { useLocale } from '../../ui/locale';
-import { ProviderIcon } from '../../ui/provider-icon';
-import { searchLobeIcons } from '../../lib/provider/icons';
+import { Dialog } from '../../../ui/dialog';
+import { Input } from '../../../ui/fields';
+import { useLocale } from '../../../ui/locale';
+import { ProviderIcon } from '../../../ui/provider-icon';
+import { searchLobeIcons } from '../../../lib/provider/icons';
 
 interface IconPickerProps {
   icon: string | undefined;

@@ -6,6 +6,7 @@ import { LocaleProvider, languageKey, useLocale } from '../../ui/locale';
 import { SUPPORTED_TARGET_LANGS } from '../../lib/settings/schema';
 import { formatUiNumber, getUiPluralMessage } from '../../lib/i18n';
 import type { Settings, TargetLang, TranslationMode } from '../../lib/types';
+import { settingsHash } from '../../lib/workspace/settings-route';
 import { openWorkspaceWindow } from '../../lib/workspace/window';
 import { usePopup } from './use-popup';
 import { QuickTextPanel } from './quick-text';
@@ -89,7 +90,7 @@ function Popup({ settings }: { settings: Settings }) {
             icon={<SettingsIcon />}
             label={t('openSettings')}
             onClick={() => {
-              void chrome.runtime.openOptionsPage();
+              void openWorkspaceWindow(settingsHash());
             }}
           />
           <Button

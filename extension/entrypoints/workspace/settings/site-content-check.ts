@@ -1,7 +1,7 @@
-import type { SiteProfile } from '../../lib/sites/types';
-import type { SiteContentRule } from '../../lib/types';
-import { ensureFrameContentScript, isRestrictedUrl, originPattern } from '../../lib/inject';
-import { contentCheckRequestSchema, contentCheckResultSchema, type ContentCheckResult } from '../../lib/sites/check';
+import type { SiteProfile } from '../../../lib/sites/types';
+import type { SiteContentRule } from '../../../lib/types';
+import { ensureFrameContentScript, isRestrictedUrl, originPattern } from '../../../lib/inject';
+import { contentCheckRequestSchema, contentCheckResultSchema, type ContentCheckResult } from '../../../lib/sites/check';
 
 /** A settings tab is not a webpage: use the most recently visited other tab. */
 export async function checkCurrentPage(rule: SiteContentRule, profile?: SiteProfile | null): Promise<ContentCheckResult> {

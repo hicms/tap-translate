@@ -14,8 +14,8 @@ test('MiniMax thinking controls, custom mapping and validation survive model swi
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('request', (request) => { if (request.url().endsWith('/chat/completions')) requests.push(request.postDataJSON()); });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`chrome-extension://${extensionId}/options.html`);
-    await expect(page).toHaveTitle(/TapTranslate/);
+    await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
+    await expect(page).toHaveTitle(/云译/);
     await optionsLocale(page, 'zh-CN');
     await advancedSettings(page);
     await showServiceField(page, '#apiBase input');

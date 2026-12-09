@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { optionsDraft, readOptions, settingsPatch } from '../entrypoints/options/draft';
+import { optionsDraft, readOptions, settingsPatch } from '../entrypoints/workspace/settings/draft';
 import {
   createDefaultSettings, DEFAULT_INPUT_TRANSLATE, INPUT_TRANSLATE_INTERVAL,
   normalizeInputTranslate, parseSettings, validateSettings,

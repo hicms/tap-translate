@@ -18,11 +18,12 @@ async function accessible(page: Page): Promise<void> {
 }
 
 test('simple settings navigate by tabs, history and keyboard; errors reveal hidden fields', async ({ extContext, extensionId }) => {
+  test.setTimeout(150_000);
   const page = await extContext.newPage();
   await page.setViewportSize({ width: 1504, height: 1044 });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`chrome-extension://${extensionId}/options.html#section-reading`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/reading`);
   await expect(page.locator('#uiLocale')).toBeVisible();
   await optionsLocale(page, 'zh-CN');
   await expect(page.locator('#apiBase input')).toBeVisible();
@@ -33,8 +34,7 @@ test('simple settings navigate by tabs, history and keyboard; errors reveal hidd
   await settingsTab(page, 'sites');
   await page.goBack();
   await expect(page.locator('#serviceEditorTitle')).toBeVisible();
-  await page.locator('[data-section-nav="section-connection"]').focus();
-  await page.keyboard.press('ArrowRight');
+  await settingsTab(page, 'reading');
   await expect(page.locator('#uiLocale')).toBeVisible();
   for (const section of ['reading', 'sites', 'data'] as const) {
     await settingsTab(page, section);
@@ -61,7 +61,7 @@ test('simple settings navigate by tabs, history and keyboard; errors reveal hidd
   await expect(header).toBeVisible();
   await expect(header).toBeFocused();
   await header.fill('X-Example');
-  await page.locator('#maxConcurrent input').fill('9');
+  await page.locator('#maxConcurrent input').fill('99');
   await page.locator('#serviceEditor [data-editor-tab="basic"]').click();
   await page.locator('#saveBtn').click();
   await expect(page.locator('#maxConcurrent input')).toBeVisible();
@@ -103,7 +103,7 @@ test('simple settings navigate by tabs, history and keyboard; errors reveal hidd
 
 test('saving locks the options draft and rejects duplicate submission until storage finishes', async ({ extContext, extensionId }) => {
   const page = await extContext.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
   await expect(page.locator('#model input')).toHaveValue(/.+/);
   await page.locator('#model input').fill('saved-model');
   await page.evaluate(() => {

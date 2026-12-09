@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Input, Select, Textarea, focusField } from '../../ui/fields';
-import { EditorTabs } from '../../ui/editor-tabs';
-import { languageKey, useLocale } from '../../ui/locale';
-import { SUPPORTED_TARGET_LANGS } from '../../lib/settings/schema';
-import type { SiteProfile } from '../../lib/sites/types';
-import { resolveSiteProfile, siteProfiles } from '../../lib/sites';
-import { builtinSitePrompts } from '../../lib/sites/prompts';
-import { SITE_CONTENT_LIMITS } from '../../lib/sites/validation';
-import { resolveContentPolicy } from '../../lib/sites/policy';
+import { Input, Select, Textarea, focusField } from '../../../ui/fields';
+import { EditorTabs } from '../../../ui/editor-tabs';
+import { languageKey, useLocale } from '../../../ui/locale';
+import { SUPPORTED_TARGET_LANGS } from '../../../lib/settings/schema';
+import type { SiteProfile } from '../../../lib/sites/types';
+import { resolveSiteProfile, siteProfiles } from '../../../lib/sites';
+import { builtinSitePrompts } from '../../../lib/sites/prompts';
+import { SITE_CONTENT_LIMITS } from '../../../lib/sites/validation';
+import { resolveContentPolicy } from '../../../lib/sites/policy';
 import { checkCurrentPage } from './site-content-check';
 import { contentErrorMessage, DraftError, newSite, readSiteContent, type SiteDraft } from './draft';
 
@@ -273,10 +273,7 @@ export function SiteWorkspace({
   return (
     <>
       <div className="section-head section-head-row">
-        <div>
-          <h2 id="section-sites-title">{t('sectionSites')}</h2>
-          <p className="hint">{t('workspaceSitesHint')}</p>
-        </div>
+        <p className="hint">{t('workspaceSitesHint')}</p>
         <Button
           id="addSiteRuleBtn"
           label={t('addSiteRule')}

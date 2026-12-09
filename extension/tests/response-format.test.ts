@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { optionsDraft, readOptions, settingsPatch } from '../entrypoints/options/draft';
+import { optionsDraft, readOptions, settingsPatch } from '../entrypoints/workspace/settings/draft';
 import { parseFullBackup } from '../lib/settings/backup';
 import { defaultModelParameters, modelParametersSchema } from '../lib/settings/model-parameters';
 import { createDefaultSettings, parseSettings, providerFingerprint } from '../lib/settings/schema';

@@ -11,8 +11,8 @@ test('split workspaces keep list and save controls stable, preserve drafts and r
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.goto(`chrome-extension://${extensionId}/options.html#section-sites`);
-  await expect(page).toHaveTitle(/TapTranslate/);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/sites`);
+  await expect(page).toHaveTitle(/云译/);
   await expect(page.locator('[data-site-host]')).toHaveCount(7);
   await expect(page.locator('.site-card:visible')).toHaveCount(1);
   const footer = await page.locator('#stickyActions').boundingBox();

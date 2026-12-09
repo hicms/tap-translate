@@ -12,7 +12,7 @@ test('provider radio navigation waits for explicit confirmation and cancellation
   extensionId,
 }) => {
   const page = await extContext.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
   const providers = page.locator('#serviceList .service-group');
   await expect(providers).toHaveCount(1);
   await page.locator('#addProviderBtn').click();
@@ -47,8 +47,8 @@ async function capture(page: Page, name: string) {
 }
 
 async function healthy(page: Page) {
-  await expect(page).toHaveTitle(/TapTranslate/);
-  await expect(page.locator('main')).toBeVisible();
+  await expect(page).toHaveTitle(/云译/);
+  await expect(page.getByRole('main')).toBeVisible();
   await expect(page.locator('vite-error-overlay, select, option')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'best-practice']).analyze();
@@ -110,7 +110,7 @@ for (const display of [
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text());
     });
-    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
     await expect(page.locator('#apiKey .astryx-text-input input')).toBeVisible();
     await healthy(page);
     await capture(page, `${display.name}-connection`);
@@ -233,7 +233,7 @@ test('component numeric drafts, hard text limits and open dropdown transaction l
     uiLocale: 'en',
   });
   const page = await extContext.newPage();
-  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
   await expect(page.locator('#model input')).toHaveAttribute('required', '');
   await expect(page.locator('#model input')).toHaveAttribute('maxlength', '200');
   await page.locator('#model input').fill('');
@@ -304,7 +304,7 @@ test('connection and import transactions lock components and prevent duplicate i
   try {
     await seedSettings(extContext, extensionId, { apiBase: mock.apiBase, uiLocale: 'en' });
     const page = await extContext.newPage();
-    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
     await advancedSettings(page);
     mock.setResponseDelay(1600);
     await page.locator('#thinking').click();

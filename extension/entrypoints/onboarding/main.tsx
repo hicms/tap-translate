@@ -16,6 +16,8 @@ import {
 import { findProviderPreset, getProviderPreset, type ProviderPresetId } from '../../lib/provider/presets';
 import { resolveThinking } from '../../lib/provider/thinking';
 import { isLocalApiBase } from '../../lib/provider/local-request';
+import { settingsHash } from '../../lib/workspace/settings-route';
+import { openWorkspaceWindow } from '../../lib/workspace/window';
 import type { ConnectionMode, Settings } from '../../lib/types';
 import './style.css';
 
@@ -102,7 +104,7 @@ function Onboarding({ settings }: { settings: Settings }) {
       } else {
         await saveSettings(connection, { persistApiKey: remember });
         await markOnboardingComplete(connection.connectionMode);
-        await chrome.runtime.openOptionsPage();
+        await openWorkspaceWindow(settingsHash());
         window.close();
       }
     } catch (error) {
@@ -221,7 +223,7 @@ function Onboarding({ settings }: { settings: Settings }) {
             {status.text}
           </p>
         </form>
-        <a id="openSettings" href="options.html">
+        <a id="openSettings" href={`workspace.html${settingsHash()}`}>
           {t('openSettings')}
         </a>
       </main>

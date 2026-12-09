@@ -216,7 +216,7 @@ test.describe('input translation settings page', () => {
       mock.setTranslator((source) => `译:${source}`);
       await seedSettings(extContext, extensionId, { apiBase: mock.apiBase });
       const options = await extContext.newPage();
-      await options.goto(`chrome-extension://${extensionId}/options.html#section-reading`);
+      await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/reading`);
       await settingsTab(options, 'reading');
 
       await options.locator('#inputTranslateEnabled').getByRole('checkbox').check();
@@ -247,7 +247,7 @@ test.describe('input translation settings page', () => {
 
 async function openReading(context: import('@playwright/test').BrowserContext, extensionId: string): Promise<Page> {
   const options = await context.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options.html#section-reading`);
+  await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/reading`);
   await settingsTab(options, 'reading');
   return options;
 }

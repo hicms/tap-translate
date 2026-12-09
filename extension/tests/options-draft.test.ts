@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createDefaultSettings } from '../lib/settings/schema';
-import { DraftError, optionsDraft, readOptions, settingsPatch } from '../entrypoints/options/draft';
+import { DraftError, optionsDraft, readOptions, settingsPatch } from '../entrypoints/workspace/settings/draft';
 
 const t = (key: string) => key;
 describe('options draft boundaries', () => {

@@ -4,7 +4,7 @@ export const zhCN: Record<keyof typeof en, string> = {
   windowCompact: '小窗口',
   windowMaximize: '最大化',
   navLabel: '翻译模式',
-  navText: '文字翻译',
+  navText: '文字',
   loading: '加载中',
   textTitle: '文字翻译',
   textCompare: '多模型对比',

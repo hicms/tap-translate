@@ -1,15 +1,15 @@
 import { useContext, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Check, Input, Select, FormDisabled, focusField } from '../../ui/fields';
-import { Dialog } from '../../ui/dialog';
-import { EditorTabs } from '../../ui/editor-tabs';
-import { ProviderIcon } from '../../ui/provider-icon';
-import { ProviderPicker } from '../../ui/provider-picker';
-import { useLocale } from '../../ui/locale';
-import { findLobeIcon } from '../../lib/provider/icons';
-import { getProviderPreset, type ProviderPresetId } from '../../lib/provider/presets';
-import { defaultModelParameters } from '../../lib/settings/model-parameters';
-import { DEFAULT_MODEL_SCHEDULING } from '../../lib/settings/schema';
+import { Check, Input, Select, FormDisabled, focusField } from '../../../ui/fields';
+import { Dialog } from '../../../ui/dialog';
+import { EditorTabs } from '../../../ui/editor-tabs';
+import { ProviderIcon } from '../../../ui/provider-icon';
+import { ProviderPicker } from '../../../ui/provider-picker';
+import { useLocale } from '../../../ui/locale';
+import { findLobeIcon } from '../../../lib/provider/icons';
+import { getProviderPreset, type ProviderPresetId } from '../../../lib/provider/presets';
+import { defaultModelParameters } from '../../../lib/settings/model-parameters';
+import { DEFAULT_MODEL_SCHEDULING } from '../../../lib/settings/schema';
 import { modelDraft, providerDraft, type ModelDraft, type OptionsDraft, type ProviderDraft } from './draft';
 import { IconPicker } from './icon-picker';
 import { ModelParametersEditor } from './model-parameters';
@@ -122,10 +122,7 @@ export function ServiceWorkspace({
   return (
     <>
       <div className="section-head section-head-row">
-        <div>
-          <h2 id="section-connection-title">{t('translationServices')}</h2>
-          <p className="hint">{t('minimalServicesHint')}</p>
-        </div>
+        <p className="hint">{t('minimalServicesHint')}</p>
         <Button
           id="addProviderBtn"
           label={t('addProvider')}

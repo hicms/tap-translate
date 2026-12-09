@@ -32,7 +32,7 @@ test('Firefox production UI uses bottom sheets when the anchor feature probe is 
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('https://tap-ui.test/onboarding.html');
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page).toHaveTitle(/TapTranslate/);
+    await expect(page).toHaveTitle(/云译/);
     expect(await page.evaluate(() => CSS.supports('position-anchor', '--test'))).toBe(false);
     await page.locator('#providerPreset').click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -40,7 +40,7 @@ test('Firefox production UI uses bottom sheets when the anchor feature probe is 
     await page.getByRole('option', { name: /^DeepSeek/ }).click();
     await expect(page.locator('#model input')).toHaveValue('deepseek-v4-flash');
     await expect(page.getByRole('dialog')).toBeHidden();
-    const optionsURL = new URL('options.html#section-reading', page.url()).href;
+    const optionsURL = new URL('workspace.html#/settings/reading', page.url()).href;
     await page.goto(optionsURL);
     await page.locator('#uiLocale').click();
     await expect(page.getByRole('dialog')).toBeVisible();

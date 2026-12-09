@@ -6,7 +6,7 @@ import { readOnboardingSnapshot, replaceOnboardingSnapshot } from '../lib/settin
 import { clearMemoryCache, exportCacheSnapshot, lookup, parseCacheSnapshot, store } from '../lib/cache';
 import { buildPublicSessionConfig } from '../lib/settings/session-config';
 import { resolveContentPolicy } from '../lib/sites/policy';
-import { optionsDraft } from '../entrypoints/options/draft';
+import { optionsDraft } from '../entrypoints/workspace/settings/draft';
 import { mockChromeStorage } from './helpers/settings-storage';
 
 function browser() {

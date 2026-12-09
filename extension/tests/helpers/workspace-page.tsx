@@ -39,7 +39,6 @@ export async function until(check: () => boolean, label: string) {
 export function stubChrome() {
   vi.stubGlobal('chrome', {
     permissions: { contains: vi.fn(async () => true), request: vi.fn(async () => true) },
-    runtime: { openOptionsPage: vi.fn() },
     i18n: { getMessage: (key: string) => key },
   });
 }

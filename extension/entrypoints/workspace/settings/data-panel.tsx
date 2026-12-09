@@ -1,18 +1,18 @@
 import { useContext, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { FormDisabled } from '../../ui/fields';
-import { Dialog } from '../../ui/dialog';
-import { useLocale } from '../../ui/locale';
-import { clearCache } from '../../lib/cache';
+import { FormDisabled } from '../../../ui/fields';
+import { Dialog } from '../../../ui/dialog';
+import { useLocale } from '../../../ui/locale';
+import { clearCache } from '../../../lib/cache';
 import { createFullBackup, MAX_BACKUP_BYTES, parseImportFile, restoreFingerprint,
-  type LocalRestoreSnapshot, type PreparedImport, type RestoreOptions } from '../../lib/settings/backup';
-import { withDataTransferLock } from '../../lib/backup/lock';
-import type { DownloadedBackup } from '../../lib/backup/gist';
+  type LocalRestoreSnapshot, type PreparedImport, type RestoreOptions } from '../../../lib/settings/backup';
+import { withDataTransferLock } from '../../../lib/backup/lock';
+import type { DownloadedBackup } from '../../../lib/backup/gist';
 import { backupErrorText } from './backup-ui';
 import { ImportPreview } from './import-preview';
 import { GistPanel } from './gist-panel';
 import { SyncPanel } from './sync-panel';
-import type { Settings } from '../../lib/types';
+import type { Settings } from '../../../lib/types';
 
 interface Preview { value: PreparedImport; fingerprint: string; source?: string; expired?: number; undo?: boolean }
 
@@ -71,7 +71,6 @@ export function DataPanel({ onImport, onSynced, report, dirty, settingsVersion }
   }
 
   return <>
-    <div className="section-head"><h2 id="section-data-title">{t('sectionData')}</h2></div>
     <div className="data-block">
       <h3>{t('sectionImportExport')}</h3>
       <p className="hint">{t('backupScope')}</p><p className="hint">{t('backupSavedOnly')}</p>

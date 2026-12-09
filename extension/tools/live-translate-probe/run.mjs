@@ -180,7 +180,7 @@ async function waitForServiceWorker(context) {
 async function ensureChromeSettings(context, extensionId, settings) {
   const page = await context.newPage();
   try {
-    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
     await page.waitForSelector('#apiBase', { timeout: 15_000 });
     await page.evaluate(async (s) => {
       await chrome.storage.local.set({

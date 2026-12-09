@@ -1,27 +1,41 @@
 import { lazy, type ComponentType } from 'react';
 import { matchPath } from 'react-router-dom';
 import type { WorkspaceKey } from '../../lib/workspace/messages';
+import { SETTINGS_SECTIONS, settingsPath, type SettingsSection } from '../../lib/workspace/settings-route';
 import type { GlyphName } from './components/glyph';
 
 interface PageBase {
   path: string;
-  labelKey: WorkspaceKey;
   Page: ComponentType;
 }
 
 /** A translation mode; it shows a large illustration in the navigation. */
 export interface ModePage extends PageBase {
   group: 'translate';
+  labelKey: WorkspaceKey;
   illustration: string;
 }
 
 /** Saved material (history, favorites, glossaries, styles); it is reached from the menu at the foot of the rail and shows a small icon there. */
 export interface LibraryPage extends PageBase {
   group: 'library';
+  labelKey: WorkspaceKey;
   glyph: GlyphName;
 }
 
-export type WorkspacePage = ModePage | LibraryPage;
+/** One section of the settings; it is listed in the same menu as the saved material, under a divider, and is named from the page catalog. */
+export interface SettingsPage extends PageBase {
+  group: 'settings';
+  section: SettingsSection;
+  glyph: GlyphName;
+}
+
+export type WorkspacePage = ModePage | LibraryPage | SettingsPage;
+
+const SETTINGS_GLYPHS: Record<SettingsSection, GlyphName> = { connection: 'plug', reading: 'eye', sites: 'globe', data: 'database' };
+
+// One component serves every section, so moving between sections keeps the unsaved edits.
+const SettingsRoute = lazy(() => import('./pages/settings'));
 
 /** A page reached from another page, not from the navigation; `parent` is the navigation entry that stays selected. */
 export interface DetailPage {
@@ -95,6 +109,7 @@ export const WORKSPACE_PAGES: WorkspacePage[] = [
     glyph: 'sparkle',
     Page: lazy(() => import('./pages/styles')),
   },
+  ...SETTINGS_SECTIONS.map((section): SettingsPage => ({ group: 'settings', path: settingsPath(section), section, glyph: SETTINGS_GLYPHS[section], Page: SettingsRoute })),
 ];
 
 const ImagePage = lazy(() => import('./pages/image'));

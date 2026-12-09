@@ -23,7 +23,7 @@ test('popup renders and localizes', async ({ context, extensionId }) => {
 
 test('options: target language change does not flip UI locale', async ({ context, extensionId }) => {
   const options = await context.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
 
   await settingsTab(options, 'reading');
   await expect(options.locator('#uiLocale')).toBeVisible();
@@ -43,7 +43,7 @@ test('options: target language change does not flip UI locale', async ({ context
 
 test('options re-localizes existing dynamic cards in every UI language', async ({ context, extensionId }) => {
   const options = await context.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
   await settingsTab(options, 'reading');
   await expect(options.locator('#uiLocale')).toBeVisible();
 
@@ -75,7 +75,7 @@ test('options re-localizes existing dynamic cards in every UI language', async (
 
 test('options page renders site rules + cache controls', async ({ context, extensionId }) => {
   const options = await context.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
 
   await expect(options.locator('#serviceEditorTitle')).toBeVisible();
   await settingsTab(options, 'data');
@@ -104,7 +104,7 @@ test('popup and options have no serious axe violations', async ({ context, exten
   expect(popupSerious, JSON.stringify(popupSerious, null, 2)).toEqual([]);
 
   const options = await context.newPage();
-  await options.goto(`chrome-extension://${extensionId}/options.html`);
+  await options.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
   await expect(options.locator('#serviceEditorTitle')).toBeVisible();
   const optionsResults = await new AxeBuilder({ page: options })
     .withTags(['wcag2a', 'wcag2aa', 'best-practice'])
