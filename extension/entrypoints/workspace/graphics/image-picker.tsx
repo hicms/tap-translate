@@ -12,10 +12,12 @@ interface Props {
   isDisabled?: boolean;
   problem?: string | null;
   label?: string;
+  /** The line shown in the drop zone; the single-image hint by default. */
+  hint?: string;
 }
 
 /** A drop zone for images that also takes images pasted anywhere on the page. */
-export function ImagePicker({ onFiles, isMultiple, isDisabled, problem, label }: Props) {
+export function ImagePicker({ onFiles, isMultiple, isDisabled, problem, label, hint }: Props) {
   const t = useWorkspaceText();
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export function ImagePicker({ onFiles, isMultiple, isDisabled, problem, label }:
         isLabelHidden
         accept={IMAGE_ACCEPT}
         isMultiple={isMultiple}
-        placeholder={t('imageDropHint')}
+        placeholder={hint ?? t('imageDropHint')}
         description={t('imageFormats', [MAX_IMAGE_BYTES / (1024 * 1024)])}
         value={null}
         onChange={(value) => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isAbortError } from '../../../lib/errors';
+import { isAbortError, TapTranslateError } from '../../../lib/errors';
+import { WorkspaceDataError } from '../../../lib/workspace/errors';
 import type { Region } from '../../../lib/workspace/graphics';
 import { NoTextError } from '../../../lib/workspace/image/errors';
 import { resolveContext, translateFound, translateImage, type PipelineDeps, type PipelineStage } from '../../../lib/workspace/image/pipeline';
@@ -8,12 +9,39 @@ import type { RegionTranslateOptions } from '../../../lib/workspace/image/transl
 import { workspaceStore } from '../../../lib/workspace/store';
 import { useEngineAccess } from '../components/use-engine-access';
 import type { ChosenOptions } from '../docs/use-doc-options';
+import { useErrorText } from '../use-error-text';
+import { useNotify } from '../use-notify';
 import { useWorkspaceText } from '../use-text';
 import type { DrawnBox } from './overlay-viewer';
 import { useOcrModels } from './use-ocr-models';
 
 export interface RunProgress {
   stage: PipelineStage;
+  done: number;
+  total: number;
+}
+
+/** One page of a project to read and translate, or to translate again from the text already read. */
+export interface PageJob {
+  id: string;
+  regions: readonly Region[];
+  /** Read the text of the image first; otherwise the page's own blocks are translated again. */
+  read: boolean;
+  load: () => Promise<Blob | null>;
+}
+
+export type PageOutcome = { id: string; regions: Region[] } | { id: string; error: unknown };
+
+export interface PagesSummary {
+  done: number;
+  failed: number;
+  /** Pages whose image holds no text. */
+  empty: number;
+  cancelled: boolean;
+}
+
+export interface BatchProgress {
+  id: string;
   done: number;
   total: number;
 }
@@ -32,9 +60,12 @@ async function translateOptions(chosen: ChosenOptions): Promise<RegionTranslateO
  */
 export function useGraphicRunner() {
   const withAccess = useEngineAccess();
+  const notify = useNotify();
+  const errorText = useErrorText();
   const models = useOcrModels();
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [running, setRunning] = useState(false);
+  const [batch, setBatch] = useState<BatchProgress | null>(null);
   const [busyIndices, setBusyIndices] = useState<ReadonlySet<number>>(NO_INDICES);
   const controller = useRef<AbortController | null>(null);
 
@@ -66,15 +97,58 @@ export function useGraphicRunner() {
     } finally {
       setRunning(false);
       setProgress(null);
+      setBatch(null);
       setBusyIndices(NO_INDICES);
     }
   }, [withAccess]);
+
+  /** Pages one after another; a page that fails is reported to `onPage` and the rest go on. */
+  const pages = (jobs: readonly PageJob[], chosen: ChosenOptions, onPage: (outcome: PageOutcome) => void | Promise<void>) => (
+    job(chosen, async (deps, options): Promise<PagesSummary | null> => {
+      if (jobs.some((item) => item.read) && !(await models.ensure())) return null;
+      const summary: PagesSummary = { done: 0, failed: 0, empty: 0, cancelled: false };
+      let firstError: unknown;
+      for (const [index, item] of jobs.entries()) {
+        if (deps.signal.aborted) break;
+        setBatch({ id: item.id, done: index, total: jobs.length });
+        try {
+          let regions: Region[];
+          if (item.read) {
+            const blob = await item.load();
+            if (!blob) throw new WorkspaceDataError('notFound', 'image');
+            regions = await translateImage(blob, options, deps).catch((error: unknown) => {
+              if (!(error instanceof NoTextError)) throw error;
+              summary.empty += 1;
+              return [];
+            });
+          } else {
+            regions = await translateFound(item.regions, options, deps);
+          }
+          deps.signal.throwIfAborted();
+          await onPage({ id: item.id, regions });
+          summary.done += 1;
+        } catch (error) {
+          if (deps.signal.aborted || isAbortError(error)) break;
+          summary.failed += 1;
+          firstError ??= error;
+          await onPage({ id: item.id, error });
+          // A rejected key fails every remaining page the same way.
+          if (error instanceof TapTranslateError && error.code === 'AUTH_INVALID') break;
+        }
+      }
+      summary.cancelled = deps.signal.aborted;
+      if (firstError !== undefined) notify.error(errorText(firstError));
+      return summary;
+    })
+  );
 
   return {
     models: { installed: models.installed, remove: models.remove },
     dialog: models.dialog,
     busy: running,
     progress,
+    batch,
+    pages,
     busyIndices,
     cancel,
 

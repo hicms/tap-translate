@@ -30,11 +30,13 @@ export function parseTextRoute(params: URLSearchParams): TextRouteState | null {
 
 export const readerRoute = (docId: string) => `/read/${docId}`;
 export const imageRoute = (projectId: string) => `/image/${projectId}`;
+export const graphicRoute = (projectId: string) => `/graphic/${projectId}`;
 
 /** Records of kinds without a page of their own have no route. */
 export function historyRoute(item: Pick<HistoryItem, 'type' | 'src' | 'from' | 'to' | 'refId'>): string | null {
   if (item.type === 'text') return textRoute(item);
   if (item.type === 'doc' && item.refId) return readerRoute(item.refId);
   if (item.type === 'image' && item.refId) return imageRoute(item.refId);
+  if (item.type === 'graphic' && item.refId) return graphicRoute(item.refId);
   return null;
 }

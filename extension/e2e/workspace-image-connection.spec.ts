@@ -85,5 +85,29 @@ test('an image is read by the in-browser model, translated, saved and downloaded
   await page.getByRole('button', { name: 'Start translating' }).click();
   await expect(page.getByText(/译:/).first()).toBeVisible({ timeout: 60_000 });
   expect(modelRequests).toBe(2);
+
+  // An image set: two pages read and translated in turn, then downloaded together.
+  await page.getByRole('link', { name: 'Image sets' }).click();
+  const png = Buffer.from(dataUrl.split(',')[1], 'base64');
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: 'trip2.png', mimeType: 'image/png', buffer: png },
+    { name: 'trip1.png', mimeType: 'image/png', buffer: png },
+  ]);
+  await expect(page.getByText('0/2 pages done')).toBeVisible();
+  await page.getByRole('button', { name: 'Translate all' }).click();
+  await expect(page.getByText('2/2 pages done')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText(/译:/).first()).toBeVisible();
+  if (qa) await page.screenshot({ path: path.join(qa, 'workspace-graphic.png') });
+
+  await page.getByRole('button', { name: 'Download' }).click();
+  const archiving = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'All pages (ZIP)' }).click();
+  const archive = await archiving;
+  expect(archive.suggestedFilename()).toBe('trip1_zh.zip');
+  const bytes = await readFile(await archive.path());
+  expect(bytes.subarray(0, 2).toString()).toBe('PK');
+  expect(bytes.includes('trip1_001.png')).toBe(true);
+  expect(bytes.includes('trip1_002.png')).toBe(true);
+  expect(modelRequests).toBe(2);
   expect(errors).toEqual([]);
 });

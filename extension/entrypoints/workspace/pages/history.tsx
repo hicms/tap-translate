@@ -81,6 +81,7 @@ export default function HistoryPage() {
             <SegmentedControlItem value="text" label={t('historyFilterText')} />
             <SegmentedControlItem value="doc" label={t('historyFilterDoc')} />
             <SegmentedControlItem value="image" label={t('historyFilterImage')} />
+            <SegmentedControlItem value="graphic" label={t('historyFilterGraphic')} />
           </SegmentedControl>
         </HStack>
         <RecordTable

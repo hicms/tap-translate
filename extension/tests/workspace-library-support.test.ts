@@ -53,5 +53,7 @@ describe('reopening a record in the text page', () => {
     expect(historyRoute({ ...base, type: 'doc' })).toBeNull();
     expect(historyRoute({ ...base, type: 'image' })).toBeNull();
     expect(historyRoute({ ...base, type: 'image', refId: 'i1' })).toBe('/image/i1');
+    expect(historyRoute({ ...base, type: 'graphic' })).toBeNull();
+    expect(historyRoute({ ...base, type: 'graphic', refId: 'g1' })).toBe('/graphic/g1');
   });
 });
