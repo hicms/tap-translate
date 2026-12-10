@@ -1,4 +1,8 @@
 {
+  "grantAllHttpsAccess": {"message": "允许访问所有 HTTPS 网站"},
+  "serviceAccessHint": {"message": "一次授权后，新增 HTTPS 模型接口时无需再逐站确认。授权范围包括普通 HTTPS 网页；也可以继续按接口域名分别授权。"},
+  "serviceAccessGranted": {"message": "已允许访问所有 HTTPS 网站。新增 HTTPS 模型接口可直接使用此权限。可在浏览器的扩展设置中撤销。"},
+  "serviceAccessDenied": {"message": "本次未获授权。仍可按接口域名分别授权。"},
   "popupTextTranslation": {"message": "文本翻译"},
   "popupTextSource": {"message": "原文"},
   "popupTextPlaceholder": {"message": "粘贴即译，也可在此输入"},

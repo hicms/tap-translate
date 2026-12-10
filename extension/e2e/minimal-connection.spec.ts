@@ -101,6 +101,32 @@ test('simple settings navigate by tabs, history and keyboard; errors reveal hidd
   expect(errors).toEqual([]);
 });
 
+test.describe('model services with all HTTPS access', () => {
+  test.use({ testHostPermissions: ['https://*/*'] });
+
+  test('tests new API hosts without another permission request', async ({ extContext, extensionId }) => {
+    await seedSettings(extContext, extensionId, { apiBase: 'https://first.example/v1' });
+    const page = await extContext.newPage();
+    await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);
+    await expect(page.locator('#serviceAccessHint')).toContainText('Access to all HTTPS sites is granted');
+    await expect(page.locator('#grantServiceAccess')).toHaveCount(0);
+    await page.evaluate(() => {
+      chrome.permissions.request = () => { throw new Error('unexpected permission request'); };
+    });
+    await page.route('https://*.example/v1/chat/completions', route => route.fulfill({
+      json: { choices: [{ message: { content: '{"0":"pong"}' }, finish_reason: 'stop' }] },
+    }));
+    for (const host of ['first.example', 'second.example']) {
+      await page.locator('#apiBase input').fill(`https://${host}/v1`);
+      await Promise.all([
+        page.waitForResponse(`https://${host}/v1/chat/completions`),
+        page.locator('#testConnectionBtn').click(),
+      ]);
+      await expect(page.locator('#testConnectionStatus')).toContainText(/connect.*\d+\s*ms/i);
+    }
+  });
+});
+
 test('saving locks the options draft and rejects duplicate submission until storage finishes', async ({ extContext, extensionId }) => {
   const page = await extContext.newPage();
   await page.goto(`chrome-extension://${extensionId}/workspace.html#/settings/connection`);

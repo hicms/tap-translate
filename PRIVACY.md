@@ -57,7 +57,7 @@ No accounts. No analytics or crash reporting. No advertising or tracking pixels.
 | `scripting` | Inject the page script on demand, when you start a translation. |
 | `declarativeNetRequestWithHostAccess` | The extension removes the `Origin` header from its own HTTP POST requests to the `/v1/chat/completions` endpoint on `localhost`, `127.0.0.1`, or `[::1]` so it can connect to local model servers. |
 | `http://localhost/*`, `http://127.0.0.1/*`, `http://[::1]/*` | Reach local model servers (Ollama, LM Studio) that use plain HTTP on the loopback interface. |
-| `https://*/*` (optional) | Required only for "always translate this site" and input-field translation, and requested only when you enable those features. |
+| HTTPS hosts (optional) | By default, API connections, automatic site translation, site checks, image access and GitHub features request the hosts they need. In translation service settings, you can choose **Allow all HTTPS sites** once to use future model API hosts without individual prompts. This grants access to all HTTPS webpages and leaves your translation feature settings as configured. Declining leaves individual host requests available. Enabling triple-Space input translation also requests all HTTPS sites. A full backup restore can request grants recorded in the backup. You can revoke access in the browser's extension settings. |
 
 ## 4. Data retention and deletion
 

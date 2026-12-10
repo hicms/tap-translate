@@ -13,8 +13,7 @@ import {
   assertSecureApiBase,
   validationCodeOf,
 } from '../../../lib/settings/schema';
-import { hasInputTranslateAccess, requestInputTranslateAccess } from '../../../lib/input-translate/permission';
-import { INPUT_TRANSLATE_PERMISSION_ORIGIN } from '../../../lib/input-translate/register';
+import { ALL_HTTPS_ORIGIN, hasAllHttpsAccess, requestAllHttpsAccess } from '../../../lib/https-access';
 import { getSettings, saveSettings } from '../../../lib/settings/storage';
 import { ensureApiHostPermission, testConnection } from '../../../lib/provider/connection';
 import { formatUiNumber } from '../../../lib/i18n';
@@ -108,12 +107,13 @@ function SettingsContent({
   }
   useEffect(() => () => clearTimeout(statusTimer.current), []);
   // null until the browser has answered; the notice only shows for a definite "not granted".
-  const [inputTranslateAccess, setInputTranslateAccess] = useState<boolean | null>(null);
+  const [allHttpsAccess, setAllHttpsAccess] = useState<boolean | null>(null);
+  const [httpsPrompt, setHttpsPrompt] = useState<'idle' | 'pending' | 'denied'>('idle');
   useEffect(() => {
     let current = true;
     const check = () => {
-      void hasInputTranslateAccess().then((granted) => {
-        if (current) setInputTranslateAccess(granted);
+      void hasAllHttpsAccess().then((granted) => {
+        if (current) setAllHttpsAccess(granted);
       });
     };
     check();
@@ -239,7 +239,7 @@ function SettingsContent({
     // repairs a setting that was switched on elsewhere, for example by sync, without the access.
     const inputTranslateOn = patch.inputTranslate?.enabled === true;
     const origins = [
-      ...(inputTranslateOn ? [INPUT_TRANSLATE_PERMISSION_ORIGIN] : []),
+      ...(inputTranslateOn ? [ALL_HTTPS_ORIGIN] : []),
       ...new Set(
         (patch.siteRules ?? [])
           .filter(
@@ -256,15 +256,17 @@ function SettingsContent({
     ];
     if (origins.length && !(await chrome.permissions.request({ origins }).catch(() => false)))
       throw new Error(t(inputTranslateOn ? 'inputTranslatePermissionDenied' : 'sitePermissionDenied'));
-    if (inputTranslateOn) setInputTranslateAccess(true);
+    if (inputTranslateOn) setAllHttpsAccess(true);
   }
-  function grantInputTranslateAccess() {
-    // Straight from the click: the browser only shows its prompt for a user gesture.
-    void requestInputTranslateAccess().then(setInputTranslateAccess);
+  async function grantAllHttpsAccess() {
+    setHttpsPrompt('pending');
+    const granted = await requestAllHttpsAccess();
+    setAllHttpsAccess(granted);
+    setHttpsPrompt(granted ? 'idle' : 'denied');
   }
   // Saved as on and still checked in the form, yet the browser never granted the https access.
   const inputTranslateNeedsAccess =
-    inputTranslateAccess === false && baseline.current.inputTranslate.enabled && draft.inputTranslate.enabled;
+    allHttpsAccess === false && baseline.current.inputTranslate.enabled && draft.inputTranslate.enabled;
   async function persist(patch: Partial<Settings>, permissionRequested = false) {
     if ((patch.siteRules || patch.inputTranslate) && !permissionRequested) await ensureHostPermissions(patch);
     const saved = await saveSettings(patch);
@@ -351,6 +353,25 @@ function SettingsContent({
             hidden={section !== 'connection'}
             aria-label={t(SETTINGS_LABEL_KEYS.connection)}
           >
+            <div className="section-head">
+              <p className="hint" id="serviceAccessHint" role="status">
+                {t(allHttpsAccess ? 'serviceAccessGranted' : 'serviceAccessHint')}
+              </p>
+              {allHttpsAccess === false && (
+                <div className="access-notice">
+                  <Button
+                    id="grantServiceAccess"
+                    type="button"
+                    size="sm"
+                    label={t('grantAllHttpsAccess')}
+                    aria-describedby="serviceAccessHint"
+                    isDisabled={busy || httpsPrompt === 'pending'}
+                    onClick={grantAllHttpsAccess}
+                  />
+                  {httpsPrompt === 'denied' && <span className="hint" role="status">{t('serviceAccessDenied')}</span>}
+                </div>
+              )}
+            </div>
             <ServiceWorkspace
               draft={draft}
               selection={selection}
@@ -427,8 +448,8 @@ function SettingsContent({
                     id="inputTranslateGrant"
                     size="sm"
                     label={t('inputTranslateGrantAccess')}
-                    isDisabled={busy}
-                    onClick={grantInputTranslateAccess}
+                    isDisabled={busy || httpsPrompt === 'pending'}
+                    onClick={grantAllHttpsAccess}
                   />
                 </div>
               ) : null}

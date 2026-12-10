@@ -1,4 +1,8 @@
 {
+  "grantAllHttpsAccess": {"message": "允許存取所有 HTTPS 網站"},
+  "serviceAccessHint": {"message": "授權一次後，新增 HTTPS 模型 API 時無須再逐站確認。授權範圍包括一般 HTTPS 網頁，也可以繼續依 API 網域分別授權。"},
+  "serviceAccessGranted": {"message": "已允許存取所有 HTTPS 網站。新增的 HTTPS 模型 API 可使用此權限。可在瀏覽器的擴充功能設定中撤銷。"},
+  "serviceAccessDenied": {"message": "未取得授權。仍可依 API 網域分別授權。"},
   "popupTextTranslation": {"message": "文字翻譯"},
   "popupTextSource": {"message": "原文"},
   "popupTextPlaceholder": {"message": "貼上即可翻譯，也可在此輸入"},

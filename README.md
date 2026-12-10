@@ -61,6 +61,8 @@ The build converts the neutral theme's CSS scopes to theme selectors for Firefox
 2. Load the extension (below).
 3. In Options set API base, key, and model (e.g. `https://api.deepseek.com`).
 
+If you use several model providers, open the translation service settings and choose **Allow all HTTPS sites** to approve future HTTPS API hosts in one step. This optional grant covers ordinary HTTPS webpages too. You can also authorize each API host individually.
+
 ### Load the extension
 
 ```bash

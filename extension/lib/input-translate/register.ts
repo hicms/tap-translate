@@ -1,9 +1,9 @@
+import { ALL_HTTPS_ORIGIN } from '../https-access';
+
 export const INPUT_TRANSLATE_SCRIPT_ID = 'tap-translate-input';
 export const INPUT_TRANSLATE_FILE = 'input-translate.js';
 /** Every https page the user grants, plus the two loopback hosts the manifest already allows. */
-export const INPUT_TRANSLATE_MATCHES = ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'];
-/** The only origin that needs an optional-permission prompt. */
-export const INPUT_TRANSLATE_PERMISSION_ORIGIN = 'https://*/*';
+export const INPUT_TRANSLATE_MATCHES = [ALL_HTTPS_ORIGIN, 'http://localhost/*', 'http://127.0.0.1/*'];
 
 let queue: Promise<unknown> = Promise.resolve();
 

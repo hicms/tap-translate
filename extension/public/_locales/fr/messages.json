@@ -1,4 +1,8 @@
 {
+  "grantAllHttpsAccess": {"message": "Autoriser tous les sites HTTPS"},
+  "serviceAccessHint": {"message": "Pour ajouter des API de modèles HTTPS sans nouvelle demande, vous pouvez autoriser tous les sites HTTPS, y compris les pages web ordinaires. Vous pouvez aussi autoriser chaque domaine séparément."},
+  "serviceAccessGranted": {"message": "L’accès à tous les sites HTTPS est autorisé. Les nouvelles API de modèles HTTPS peuvent utiliser cette autorisation. Vous pouvez la révoquer dans les paramètres des extensions du navigateur."},
+  "serviceAccessDenied": {"message": "L’accès n’a pas été accordé. Vous pouvez toujours autoriser chaque domaine d’API séparément."},
   "popupTextTranslation": {"message": "Traduire du texte"},
   "popupTextSource": {"message": "Texte source"},
   "popupTextPlaceholder": {"message": "Collez le texte à traduire ou écrivez ici"},

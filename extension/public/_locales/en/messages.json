@@ -1,4 +1,8 @@
 {
+  "grantAllHttpsAccess": {"message": "Allow all HTTPS sites"},
+  "serviceAccessHint": {"message": "To add any HTTPS model API without another permission prompt, you can grant access to all HTTPS sites, including ordinary webpages. Otherwise, each new API host asks separately."},
+  "serviceAccessGranted": {"message": "Access to all HTTPS sites is granted. New HTTPS model APIs can use this permission. You can revoke it in your browser’s extension settings."},
+  "serviceAccessDenied": {"message": "Access was not granted. You can still authorize individual API hosts."},
   "popupTextTranslation": {"message": "Translate text"},
   "popupTextSource": {"message": "Source text"},
   "popupTextPlaceholder": {"message": "Paste to translate, or type here"},

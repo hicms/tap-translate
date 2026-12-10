@@ -27,16 +27,19 @@ HTMLDialogElement.prototype.close = function close() {
 
 let root: Root;
 let container: HTMLElement;
+let permissions: ReturnType<typeof stubChrome>;
 
 function stubChrome() {
-  const event = { addListener: vi.fn(), removeListener: vi.fn() };
+  const event = () => ({ addListener: vi.fn(), removeListener: vi.fn() });
+  const access = { contains: vi.fn(async () => true), request: vi.fn(async () => true), onAdded: event(), onRemoved: event() };
   vi.stubGlobal('chrome', {
-    permissions: { contains: vi.fn(async () => true), request: vi.fn(async () => true), onAdded: event, onRemoved: event },
+    permissions: access,
     runtime: { getURL: (path: string) => path },
     i18n: { getMessage: shippedMessages('en') },
     storage: { local: { get: vi.fn(async () => ({})), set: vi.fn(async () => undefined) } },
     extension: { inIncognitoContext: false },
   });
+  return access;
 }
 
 const wait = (ms = 20) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
@@ -72,7 +75,7 @@ async function type(field: HTMLInputElement, value: string) {
 }
 
 beforeEach(() => {
-  stubChrome();
+  permissions = stubChrome();
   storage.getSettings.mockReset();
   storage.saveSettings.mockReset();
 });
@@ -84,6 +87,30 @@ afterEach(() => {
 });
 
 describe('settings inside the workspace', () => {
+  it('lets the user retry all-HTTPS access without saving settings or enabling input translation', async () => {
+    permissions.contains.mockResolvedValue(false);
+    permissions.request.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await mount('#/settings/connection', settingsWith([provider('a', 'model-a')]));
+    const button = () => container.querySelector<HTMLButtonElement>('#grantServiceAccess');
+    await until(() => button() !== null, 'service access button');
+    expect(chrome.permissions.request).not.toHaveBeenCalled();
+    await act(async () => { button()!.click(); });
+    expect(section('connection')?.textContent).toContain('You can still authorize individual API hosts');
+    await act(async () => { button()!.click(); });
+    expect(permissions.request.mock.calls).toEqual([
+      [{ origins: ['https://*/*'] }], [{ origins: ['https://*/*'] }],
+    ]);
+    expect(container.querySelector('#serviceAccessHint')?.textContent).toContain('Access to all HTTPS sites is granted');
+    expect(button()).toBeNull();
+    expect(container.querySelector<HTMLInputElement>('#inputTranslateEnabled input')?.checked).toBe(false);
+    expect(storage.saveSettings).not.toHaveBeenCalled();
+
+    const [onRemoved] = vi.mocked(chrome.permissions.onRemoved.addListener).mock.calls.at(-1)!;
+    await act(async () => { onRemoved({ origins: ['https://*/*'] }); });
+    expect(button()).not.toBeNull();
+    expect(chrome.permissions.request).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the section named by the route under the section title', async () => {
     await mount('#/settings/reading', settingsWith([provider('a', 'model-a')]));
     await until(() => section('reading') !== null, 'reading section');
