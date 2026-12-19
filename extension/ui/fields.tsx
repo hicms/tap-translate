@@ -240,6 +240,7 @@ export function Check({
   checked,
   onChange,
   hint,
+  disabled,
   children,
 }: {
   id: string;
@@ -247,6 +248,7 @@ export function Check({
   checked: boolean;
   onChange: (value: boolean) => void;
   hint?: string;
+  disabled?: boolean;
   /** Extra content shown under the checkbox, such as a notice with an action. */
   children?: ReactNode;
 }) {
@@ -257,7 +259,7 @@ export function Check({
         label={label}
         value={checked}
         onChange={onChange}
-        isDisabled={locked}
+        isDisabled={locked || disabled}
         description={hint}
         width="100%"
       />

@@ -78,6 +78,7 @@ describe('workspace shell', () => {
       ['翻译风格', '#/styles'],
       ['翻译服务', '#/settings/connection'],
       ['阅读偏好', '#/settings/reading'],
+      ['自动翻译', '#/settings/auto'],
       ['网站规则', '#/settings/sites'],
       ['数据隐私', '#/settings/data'],
     ]);
@@ -90,6 +91,7 @@ describe('workspace shell', () => {
       'workspace/icons/sparkle.png',
       'workspace/icons/plug.png',
       'workspace/icons/eye.png',
+      'workspace/icons/swap.png',
       'workspace/icons/globe.png',
       'workspace/icons/database.png',
     ]);

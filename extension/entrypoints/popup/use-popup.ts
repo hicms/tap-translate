@@ -4,6 +4,7 @@ import {
   getSettings,
   saveSettings,
   effectiveForHost,
+  findSiteRule,
   hostOf,
   upsertSiteRule,
 } from '../../lib/settings/storage';
@@ -14,12 +15,14 @@ import { isConnectionConfigured } from '../../lib/provider/connection';
 import { openOnboardingPage } from '../../lib/settings/onboarding';
 import { derivePopupView, type PopupSnapshot, type PrimaryAction } from '../../lib/popup/state';
 
-type SitePolicy = 'global' | 'auto' | 'never';
+export type SitePolicy = 'global' | 'auto' | 'never';
 const currentTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 
 export function usePopup(initial: Settings) {
   const [preferences, setPreferences] = useState({ targetLang: initial.targetLang, mode: initial.mode });
   const [policy, setPolicy] = useState<SitePolicy>('global');
+  // Host of the parent rule that governs this site when the site has no rule of its own.
+  const [inheritedFrom, setInheritedFrom] = useState<string | null>(null);
   const [policySaving, setPolicySaving] = useState(false);
   const [host, setHost] = useState('');
   const [snapshot, setSnapshot] = useState<PopupSnapshot>({
@@ -46,6 +49,8 @@ export function usePopup(initial: Settings) {
     const effective = effectiveForHost(settings, hostname);
     setPreferences({ targetLang: effective.targetLang, mode: effective.mode });
     setPolicy(effective.disabled ? 'never' : effective.auto ? 'auto' : 'global');
+    const rule = findSiteRule(settings, hostname);
+    setInheritedFrom(rule && rule.host !== hostname ? rule.host : null);
     patch({ configured: isConnectionConfigured(settings), siteDisabled: effective.disabled });
   }
   async function refresh() {
@@ -235,6 +240,7 @@ export function usePopup(initial: Settings) {
     view: derivePopupView(snapshot),
     preferences,
     policy,
+    inheritedFrom,
     policySaving,
     restored,
     changePreferences,

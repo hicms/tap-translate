@@ -1,7 +1,7 @@
 import { selectOption } from './astryx-controls';
 import { expect, type Page } from '@playwright/test';
 
-export async function settingsTab(page: Page, section: 'connection' | 'reading' | 'sites' | 'data'): Promise<void> {
+export async function settingsTab(page: Page, section: 'connection' | 'reading' | 'auto' | 'sites' | 'data'): Promise<void> {
   await page.evaluate(hash => { window.location.hash = hash; }, `#/settings/${section}`);
   await expect(page.locator(`#section-${section}`)).toBeVisible();
 }

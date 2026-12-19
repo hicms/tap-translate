@@ -14,6 +14,7 @@ import {
   validationCodeOf,
 } from '../../../lib/settings/schema';
 import { ALL_HTTPS_ORIGIN, hasAllHttpsAccess, requestAllHttpsAccess } from '../../../lib/https-access';
+import { siteOriginsNeedingAccess } from '../../../lib/settings/site-host';
 import { getSettings, saveSettings } from '../../../lib/settings/storage';
 import { ensureApiHostPermission, testConnection } from '../../../lib/provider/connection';
 import { formatUiNumber } from '../../../lib/i18n';
@@ -26,6 +27,7 @@ import {
   settingsPatch,
   type OptionsDraft,
 } from './draft';
+import { AutoWorkspace } from './auto-editor';
 import { ServiceWorkspace, type ServiceSelection } from './service-workspace';
 import { SiteWorkspace } from './site-editor';
 import { restoreFullBackup } from '../../../lib/settings/backup';
@@ -240,19 +242,7 @@ function SettingsContent({
     const inputTranslateOn = patch.inputTranslate?.enabled === true;
     const origins = [
       ...(inputTranslateOn ? [ALL_HTTPS_ORIGIN] : []),
-      ...new Set(
-        (patch.siteRules ?? [])
-          .filter(
-            (rule) =>
-              rule.auto &&
-              !rule.disabled &&
-              !baseline.current.siteRules.some((old) => old.host === rule.host && old.auto && !old.disabled),
-          )
-          .map(
-            (rule) =>
-              `${['localhost', '127.0.0.1', '[::1]', '::1'].includes(rule.host) ? 'http' : 'https'}://${rule.host}/*`,
-          ),
-      ),
+      ...siteOriginsNeedingAccess(patch.siteRules ?? [], baseline.current.siteRules),
     ];
     if (origins.length && !(await chrome.permissions.request({ origins }).catch(() => false)))
       throw new Error(t(inputTranslateOn ? 'inputTranslatePermissionDenied' : 'sitePermissionDenied'));
@@ -473,6 +463,21 @@ function SettingsContent({
             />
           </section>
           <section
+            id="section-auto"
+            className="settings-section"
+            hidden={section !== 'auto'}
+            aria-label={t(SETTINGS_LABEL_KEYS.auto)}
+          >
+            <AutoWorkspace
+              sites={draft.sites}
+              onChange={(sites) => {
+                edit({ sites });
+                // A site that left the list can no longer stay selected in the sites section.
+                if (!sites.some((site) => site.id === siteId)) setSiteId(sites[0]?.id ?? '');
+              }}
+            />
+          </section>
+          <section
             id="section-sites"
             className="settings-section"
             hidden={section !== 'sites'}
@@ -531,7 +536,7 @@ function SettingsContent({
               >
                 {status.text}
               </span>
-              <p id="saveTiming" className="hint" hidden={section !== 'sites'}>
+              <p id="saveTiming" className="hint" hidden={section !== 'sites' && section !== 'auto'}>
                 {t('workspaceSaveHint')}
               </p>
             </div>

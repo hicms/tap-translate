@@ -14,6 +14,7 @@ import {
   normalizeSiteHost,
   providerConfigSchema,
 } from '../../../lib/settings/schema';
+import { canMatchSubdomains } from '../../../lib/settings/site-host';
 import { parseThinkingPatch } from '../../../lib/settings/thinking-override';
 import { resolveThinking } from '../../../lib/provider/thinking';
 import { siteProfiles } from '../../../lib/sites';
@@ -58,6 +59,8 @@ export interface SiteDraft {
   policy: 'global' | 'auto' | 'never';
   mode: Settings['mode'] | '';
   targetLang: Settings['targetLang'] | '';
+  /** Whether the rule also covers subdomains of `host`. */
+  subdomains: boolean;
   content?: string;
   ignore?: string;
   /** undefined inherits the built-in guidance; '' sends none. */
@@ -135,8 +138,26 @@ export function newSite(host = '', builtin = false): SiteDraft {
     policy: 'global',
     mode: '',
     targetLang: '',
+    subdomains: false,
   };
 }
+/** The normalized host of a draft, or null while it is still being typed. */
+export function siteDraftHost(site: SiteDraft): string | null {
+  try {
+    return normalizeSiteHost(site.host);
+  } catch {
+    return null;
+  }
+}
+/** A draft becomes a stored rule only when it holds a setting of its own. */
+const holdsRuleSetting = (site: SiteDraft) => site.policy !== 'global' || Boolean(site.mode || site.targetLang);
+/** The flag can only matter on a host that has subdomains and a rule that is stored at all. */
+export function subdomainsAvailable(site: SiteDraft): boolean {
+  const host = siteDraftHost(site);
+  return host !== null && canMatchSubdomains(host) && holdsRuleSetting(site);
+}
+/** Whether saving the draft stores the flag; the draft keeps a switched-on flag even when it cannot apply. */
+export const subdomainsActive = (site: SiteDraft) => site.subdomains && subdomainsAvailable(site);
 export function optionsDraft(settings: Settings): OptionsDraft {
   const profiles = settings.builtinSiteProfiles ?? siteProfiles;
   const hosts = new Set([
@@ -163,6 +184,7 @@ export function optionsDraft(settings: Settings): OptionsDraft {
         policy: rule?.disabled ? 'never' : rule?.auto ? 'auto' : 'global',
         mode: rule?.mode ?? '',
         targetLang: rule?.targetLang ?? '',
+        subdomains: rule?.subdomains === true,
         content: content?.content?.join('\n'),
         ignore: content?.ignore?.join('\n'),
         prompt: content?.prompt,
@@ -332,6 +354,20 @@ export function readSitePrompt(site: SiteDraft, t: Translate): string | undefine
     throw new DraftError(contentErrorMessage(error, t), { siteId: site.id, field: 'prompt' });
   }
 }
+/**
+ * Clears the auto-translate settings of the chosen sites. A custom site left with no content
+ * rule or prompt has nothing else to keep, so it leaves the list; built-in sites always stay.
+ */
+export function resetAutoTranslate(sites: SiteDraft[], ids: ReadonlySet<string>): SiteDraft[] {
+  return sites.flatMap((site) => {
+    if (!ids.has(site.id)) return [site];
+    const reset: SiteDraft = { ...site, policy: 'global', mode: '', targetLang: '', subdomains: false };
+    const holdsOtherSettings =
+      reset.builtin || reset.content !== undefined || reset.ignore !== undefined || reset.prompt !== undefined;
+    return holdsOtherSettings ? [reset] : [];
+  });
+}
+
 function readInputTranslate(draft: InputTranslateDraft, t: Translate, validate: boolean): InputTranslateSettings {
   const raw = draft.intervalMs.trim();
   const value = Number(raw);
@@ -371,7 +407,10 @@ export function readOptions(draft: OptionsDraft, t: Translate, validate = true):
       ...(site.mode ? { mode: site.mode } : {}),
       ...(site.targetLang ? { targetLang: site.targetLang } : {}),
     };
-    if (Object.keys(rule).length > 1) siteRules.push(rule);
+    if (holdsRuleSetting(site)) {
+      if (subdomainsActive(site)) rule.subdomains = true;
+      siteRules.push(rule);
+    }
     const content = readSiteContent(site, t, validate);
     const prompt = readSitePrompt(site, t);
     if (content.content !== undefined || content.ignore !== undefined || prompt !== undefined) {

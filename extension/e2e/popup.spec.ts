@@ -14,7 +14,8 @@ test('popup renders and localizes', async ({ context, extensionId }) => {
   await expect(popup.locator('#primaryBtn')).toBeVisible();
   await expect(popup.locator('#targetLang')).toBeVisible();
   await expect(popup.locator('#mode')).toBeVisible();
-  await expect(popup.locator('#sitePolicy')).toBeAttached();
+  await expect(popup.locator('#autoTranslate')).toBeAttached();
+  await expect(popup.locator('#sitePreferences')).toBeAttached();
 
   // i18n runtime replaced the default English button copy with a catalog value.
   const translateLabel = await popup.locator('#primaryBtn').textContent();

@@ -316,9 +316,21 @@ export function hostOf(url: string | undefined | null): string {
   }
 }
 
+/**
+ * The rule that governs `host`: its own rule first, else the nearest parent rule that
+ * includes subdomains. Rules are never merged, so a subdomain rule fully replaces its parent's.
+ */
 export function findSiteRule(settings: Settings, host: string): SiteRule | undefined {
   if (!host) return undefined;
-  return settings.siteRules.find((r) => r.host === host);
+  const exact = settings.siteRules.find((r) => r.host === host);
+  if (exact) return exact;
+  let parent: SiteRule | undefined;
+  for (const rule of settings.siteRules) {
+    if (rule.subdomains && host.endsWith(`.${rule.host}`) && (!parent || rule.host.length > parent.host.length)) {
+      parent = rule;
+    }
+  }
+  return parent;
 }
 
 /** Effective per-site settings, folding a matching site rule over globals. */

@@ -114,7 +114,7 @@ test('input grows from three to ten visual rows and shrinks after deletion', asy
   await popup.locator('#quickTextToggle').click();
   await popup.setViewportSize({ width: 360, height: 340 });
   await popup.locator('#sitePreferences summary').click();
-  const policy = popup.locator('#sitePolicy');
+  const policy = popup.locator('#neverTranslate');
   await policy.scrollIntoViewIfNeeded();
   await expect.poll(() => policy.evaluate(field => field.getBoundingClientRect().bottom)).toBeLessThanOrEqual(340);
   expect(await popup.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(341);

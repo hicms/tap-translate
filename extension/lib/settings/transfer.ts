@@ -11,6 +11,7 @@ import {
   migrateProviderScheduling,
   modelSchedulingSchema,
 } from './schema';
+import { canMatchSubdomains } from './site-host';
 import { siteProfilesSchema } from '../sites/snapshot';
 import { modelParametersSchema } from './model-parameters';
 
@@ -46,6 +47,7 @@ function normalizeImportedSiteRules(raw: unknown): SiteRule[] {
       rule.mode = candidate.mode as TranslationMode;
     }
     if (candidate.targetLang !== undefined) rule.targetLang = normalizeTargetLang(candidate.targetLang);
+    if (candidate.subdomains === true && canMatchSubdomains(host)) rule.subdomains = true;
     return rule;
   });
 }

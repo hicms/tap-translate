@@ -13,7 +13,7 @@
     "message": "云译"
   },
   "extDescription": {
-    "message": "Bilingual or replacement page translation using any OpenAI-compatible API."
+    "message": "Translate web pages in one click, compare document translations with the original text, and keep video subtitles in sync."
   },
   "cmdToggleTranslate": {
     "message": "Translate / restore the current page"
@@ -584,7 +584,7 @@
     "message": "Bilingual keeps the original and adds a translation. Replace hides the original until you restore it."
   },
   "restoreScheduleDefaults": {"message": "Restore scheduling defaults"},
-  "siteHostHint": {"message": "Use one exact hostname, such as example.com. Paths, ports, and wildcards are not supported."},
+  "siteHostHint": {"message": "Use one hostname, such as example.com. Paths, ports, and wildcards are not supported; turn on “Include subdomains” to cover its subdomains."},
   "errApiBaseRequired": {"message": "Enter an API base URL."},
   "errApiBaseInvalid": {"message": "Enter a valid API base URL."},
   "errSiteHostRequired": {"message": "Enter a hostname for every site rule."},
@@ -741,6 +741,21 @@
   "workspaceHostCount": {"message": "$1 independent hostnames"},
   "workspaceNoMatches": {"message": "No matching sites"},
   "workspaceBackSites": {"message": "← Sites"},
+  "navAuto": {"message": "Auto-translate"},
+  "autoTranslateHint": {"message": "Sites listed here are translated automatically when you open them. Changes apply after you save. Turning a site on asks the browser for access to it."},
+  "autoTranslateEmpty": {"message": "No auto-translate sites yet. Tick “Auto-translate this site” in the popup, or add a site above."},
+  "autoSiteExists": {"message": "This site is already in the list."},
+  "autoSelectAll": {"message": "Select all shown sites"},
+  "autoRemoveSelected": {"message": "Remove selected ($1)"},
+  "autoRemoveSite": {"message": "Remove $1 from auto-translate"},
+  "siteSubdomains": {"message": "Include subdomains"},
+  "siteSubdomainsHint": {"message": "Also applies this rule to subdomains that have no rule of their own. Auto-translate then asks for access to every subdomain."},
+  "siteAccessGranted": {"message": "Site access granted"},
+  "siteAccessNeeded": {"message": "Needs site access"},
+  "siteAccessGrant": {"message": "Grant access"},
+  "popupAutoTranslate": {"message": "Auto-translate this site"},
+  "popupNeverTranslate": {"message": "Never translate this site"},
+  "sitePolicyInherited": {"message": "This site follows the rule for $1, which includes its subdomains. Change it in Settings."},
   "workspaceBackServices": {"message": "← Services"},
   "workspaceSearchSites": {"message": "Search sites or hostnames"},
   "workspacePreferences": {"message": "Translation preferences"},

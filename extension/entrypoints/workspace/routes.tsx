@@ -32,7 +32,7 @@ export interface SettingsPage extends PageBase {
 
 export type WorkspacePage = ModePage | LibraryPage | SettingsPage;
 
-const SETTINGS_GLYPHS: Record<SettingsSection, GlyphName> = { connection: 'plug', reading: 'eye', sites: 'globe', data: 'database' };
+const SETTINGS_GLYPHS: Record<SettingsSection, GlyphName> = { connection: 'plug', reading: 'eye', auto: 'swap', sites: 'globe', data: 'database' };
 
 // One component serves every section, so moving between sections keeps the unsaved edits.
 const SettingsRoute = lazy(() => import('./pages/settings'));

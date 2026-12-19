@@ -8,7 +8,8 @@ import { formatUiNumber, getUiPluralMessage } from '../../lib/i18n';
 import type { Settings, TargetLang, TranslationMode } from '../../lib/types';
 import { settingsHash } from '../../lib/workspace/settings-route';
 import { openWorkspaceWindow } from '../../lib/workspace/window';
-import { usePopup } from './use-popup';
+import { usePopup, type SitePolicy } from './use-popup';
+import { AutoTranslateCheck, SitePreferences } from './site-policy';
 import { QuickTextPanel } from './quick-text';
 import { SettingsIcon, WorkspaceIcon } from './icons';
 import './style.css';
@@ -78,6 +79,14 @@ function Popup({ settings }: { settings: Settings }) {
       ]}
     />
   );
+  const policyControls = {
+    policy: popup.policy,
+    inheritedFrom: popup.inheritedFrom,
+    disabled: !view.controlsEnabled || !popup.snapshot.configured || popup.policySaving,
+    onChange: (next: SitePolicy) => {
+      void popup.changePolicy(next);
+    },
+  };
   return (
     <div className="popup" ref={fitToolbarPopup}>
       <header className="popup-header">
@@ -158,6 +167,7 @@ function Popup({ settings }: { settings: Settings }) {
               { value: 'replace', label: t('modeReplace') },
             ]}
           />
+          <AutoTranslateCheck {...policyControls} />
           <Button
             id="primaryBtn"
             width="100%"
@@ -181,31 +191,7 @@ function Popup({ settings }: { settings: Settings }) {
               }}
             />
           </div>
-          <details id="sitePreferences">
-            <summary className="popup-disclosure">
-              {t('popupSitePreferences')}
-              <span id="sitePolicySummary">
-                {popup.policy === 'global'
-                  ? ''
-                  : t(popup.policy === 'never' ? 'sitePolicyNever' : 'sitePolicyAuto')}
-              </span>
-            </summary>
-            <Select
-              id="sitePolicy"
-              label={t('sitePolicy')}
-              hint={t('sitePolicyPopupHint')}
-              value={popup.policy}
-              disabled={!view.controlsEnabled || !popup.snapshot.configured || popup.policySaving}
-              onChange={(value) => {
-                void popup.changePolicy(value as 'global' | 'auto' | 'never');
-              }}
-              options={[
-                { value: 'global', label: t('sitePolicyGlobal') },
-                { value: 'auto', label: t('sitePolicyAuto') },
-                { value: 'never', label: t('sitePolicyNever') },
-              ]}
-            />
-          </details>
+          <SitePreferences {...policyControls} />
         </div>
       </main>
     </div>

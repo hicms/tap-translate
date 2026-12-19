@@ -20,7 +20,7 @@ lib/collector/index.ts       分段、去重、同步/分时/增量采集
 lib/renderer                双语安全副本 / 原 Text 节点替换
 ```
 
-`SiteProfile` 只有 `id`、`hosts`、`content`、`ignore`。每个站点一个声明文件，注册表显式导入。注册表及其数组不可变，不支持站点回调、脚本或远端规则。用户设置中的 `SiteRule` 仍只负责自动翻译、禁止翻译、语言和模式；内容覆盖独立存于 `Settings.siteContentRules`。
+`SiteProfile` 只有 `id`、`hosts`、`content`、`ignore`。每个站点一个声明文件，注册表显式导入。注册表及其数组不可变，不支持站点回调、脚本或远端规则。用户设置中的 `SiteRule` 仍只负责自动翻译、禁止翻译、语言、模式和是否包含子域名（`subdomains`）；内容覆盖独立存于 `Settings.siteContentRules`。
 
 - `content` 可以选择正文容器（例如 Markdown），也可以选择单独标题。容器仍按已有段落规则拆分；选择器本身不会使整篇文章成为一个请求。
 - `ignore` 排除整个子树，包括被父段落包住的用户名、编号等片段。排除优先于正文包含。open shadow 里的文字也算这棵子树：选择器匹配不到 shadow 边界外的宿主，所以保留判断会沿 shadow host 继续匹配。因此 GitHub `<relative-time>` 里显示的 “3 months ago” 不会进入翻译。

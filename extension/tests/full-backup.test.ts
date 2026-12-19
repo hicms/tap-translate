@@ -111,6 +111,20 @@ describe('full backup', () => {
     expect((await restoreFullBackup(parsed)).inputTranslate).toEqual(parsed.settings.inputTranslate);
   });
 
+  it('keeps the include-subdomains flag and its wildcard permission through a backup', async () => {
+    await populated();
+    await saveSettings({ siteRules: [{ host: 'example.com', auto: true, subdomains: true }] });
+    const origins = ['https://*.example.com/*', 'https://example.com/*'];
+    Object.assign(chrome.permissions, { getAll: vi.fn(async () => ({ origins, permissions: ['storage'] })) });
+    const exported = JSON.parse(JSON.stringify(await createFullBackup()));
+    expect(exported.settings.siteRules).toEqual([{ host: 'example.com', auto: true, subdomains: true }]);
+    expect(exported.permissions.origins).toEqual(origins);
+    browser();
+    const saved = await restoreFullBackup(parseFullBackup(exported));
+    expect(saved.siteRules).toEqual([{ host: 'example.com', auto: true, subdomains: true }]);
+    expect(chrome.permissions.request).toHaveBeenCalledWith({ origins });
+  });
+
   it.each(['version', 'schema', 'credentials', 'missing', 'origin', 'cache', 'model', 'mode'])('rejects damaged %s before writes', async damage => {
     const backup = await populated();
     const raw = JSON.parse(JSON.stringify(backup));

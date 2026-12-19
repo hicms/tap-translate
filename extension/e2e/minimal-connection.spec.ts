@@ -1,4 +1,3 @@
-import { selectOption } from './helpers/astryx-controls';
 import path from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -247,11 +246,14 @@ test('popup keeps the main action first and reveals active website policy and it
     await popup.setViewportSize({ width: 340, height: 620 });
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     await expect(popup.locator('#sitePolicySummary')).toHaveText(/永不|不翻译|Never translate/);
-    await expect(popup.locator('#sitePolicy')).toBeHidden();
+    await expect(popup.locator('#neverTranslate')).toBeHidden();
+    await expect(popup.locator('#autoTranslate input')).not.toBeChecked();
     await screenshot(popup, 'minimal-popup-never.png');
     await popup.locator('#sitePreferences > summary').click();
-    await expect(popup.locator('#sitePolicy')).toBeEnabled();
-    await selectOption(popup.locator('#sitePolicy'), 'global');
+    await expect(popup.locator('#neverTranslate input')).toBeChecked();
+    await expect(popup.locator('#neverTranslate input')).toBeEnabled();
+    await popup.locator('#neverTranslate input').click();
+    await expect(popup.locator('#neverTranslate input')).not.toBeChecked();
     await expect(popup.locator('#primaryBtn')).toBeEnabled();
     await expect(popup.locator('#sitePolicySummary')).toBeEmpty();
     await popup.locator('#sitePreferences > summary').click();

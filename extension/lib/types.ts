@@ -69,6 +69,8 @@ export interface SiteRule {
   auto?: boolean;
   mode?: TranslationMode;
   targetLang?: TargetLang;
+  /** When true, this whole rule also covers every subdomain of `host` that has no rule of its own. */
+  subdomains?: boolean;
 }
 
 export interface SiteContentRule {

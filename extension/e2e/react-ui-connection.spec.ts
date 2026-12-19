@@ -1,4 +1,4 @@
-import { selectOption, expectSelection } from './helpers/astryx-controls';
+import { selectOption } from './helpers/astryx-controls';
 import { settingsTab } from './helpers/options-ui';
 import { extTest as test, expectExt as expect } from './helpers/ext-fixture';
 import { getTabId, seedSettings } from './helpers/ext-control';
@@ -33,13 +33,17 @@ test('React popup translates, stops pending work, restores and persists site per
     await expect(popup.locator('#primaryBtn')).toHaveText(/Restore/i);
     await popup.locator('#primaryBtn').click();
     await expect(article.locator('.tap-translate-target')).toHaveCount(0);
-    await popup.locator('#sitePreferences > summary').click();
+    const autoTranslate = popup.locator('#autoTranslate input');
     await popup.evaluate(() => {
-      chrome.permissions.request = async () => false;
+      chrome.permissions.request = async () => {
+        Object.assign(window, { permissionAsked: true });
+        return false;
+      };
     });
-    await selectOption(popup.locator('#sitePolicy'), 'auto');
-    await expect(popup.locator('#sitePolicy')).toBeEnabled();
-    await expectSelection(popup.locator('#sitePolicy'), 'global');
+    await autoTranslate.click();
+    await expect.poll(() => popup.evaluate(() => 'permissionAsked' in window)).toBe(true);
+    await expect(autoTranslate).toBeEnabled();
+    await expect(autoTranslate).not.toBeChecked();
     expect(await sw.evaluate(async id => (await chrome.storage.session.get(`tapTranslatePendingSiteAuto:${id}`))[`tapTranslatePendingSiteAuto:${id}`], tabId)).toBeUndefined();
     await popup.evaluate(id => {
       chrome.permissions.request = async () => {
@@ -49,7 +53,7 @@ test('React popup translates, stops pending work, restores and persists site per
         return true;
       };
     }, tabId);
-    await selectOption(popup.locator('#sitePolicy'), 'auto');
+    await autoTranslate.click();
     await expect.poll(() => sw.evaluate(async () => (await chrome.storage.sync.get('siteRules')).siteRules)).toContainEqual({ host: '127.0.0.1', auto: true });
     expect(errors).toEqual([]);
   } finally { await mock.close(); }

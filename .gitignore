@@ -31,6 +31,9 @@ blob-report/
 # Accidental leftover (WXT public dir is extension/public/)
 /public/
 
+# Python bytecode cache from local test scripts
+__pycache__/
+
 # Env / secrets (defense in depth; also gated by check-extension-artifacts)
 .env
 .env.*

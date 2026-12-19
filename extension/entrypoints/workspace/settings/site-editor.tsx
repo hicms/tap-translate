@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Input, Select, Textarea, focusField } from '../../../ui/fields';
+import { Check, Input, Select, Textarea, focusField } from '../../../ui/fields';
 import { EditorTabs } from '../../../ui/editor-tabs';
-import { languageKey, useLocale } from '../../../ui/locale';
-import { SUPPORTED_TARGET_LANGS } from '../../../lib/settings/schema';
+import { useLocale } from '../../../ui/locale';
 import type { SiteProfile } from '../../../lib/sites/types';
 import { resolveSiteProfile, siteProfiles } from '../../../lib/sites';
 import { builtinSitePrompts } from '../../../lib/sites/prompts';
 import { SITE_CONTENT_LIMITS } from '../../../lib/sites/validation';
 import { resolveContentPolicy } from '../../../lib/sites/policy';
 import { checkCurrentPage } from './site-content-check';
-import { contentErrorMessage, DraftError, newSite, readSiteContent, type SiteDraft } from './draft';
+import {
+  contentErrorMessage,
+  DraftError,
+  newSite,
+  readSiteContent,
+  subdomainsActive,
+  subdomainsAvailable,
+  type SiteDraft,
+} from './draft';
+import { SiteLangSelect, SiteModeSelect } from './site-fields';
 
 function ContentEditor({
   site,
@@ -442,36 +450,25 @@ export function SiteWorkspace({
                           { value: 'never', label: t('sitePolicyNever') },
                         ]}
                       />
-                      <Select
-                        label={t('translationMode')}
+                      <SiteModeSelect
                         data-field="mode"
                         value={site.mode}
                         disabled={site.policy === 'never'}
-                        onChange={(value) => update({ ...site, mode: value as SiteDraft['mode'] })}
-                        options={[
-                          { value: '', label: t('siteUseGlobal') },
-                          { value: 'bilingual', label: t('modeBilingual') },
-                          { value: 'replace', label: t('modeReplace') },
-                        ]}
+                        onChange={(mode) => update({ ...site, mode })}
                       />
-                      <Select
-                        label={t('targetLanguage')}
+                      <SiteLangSelect
                         data-field="targetLang"
                         value={site.targetLang}
                         disabled={site.policy === 'never'}
-                        onChange={(value) =>
-                          update({
-                            ...site,
-                            targetLang: value as SiteDraft['targetLang'],
-                          })
-                        }
-                        options={[
-                          { value: '', label: t('siteUseGlobal') },
-                          ...SUPPORTED_TARGET_LANGS.map((code) => ({
-                            value: code,
-                            label: t(languageKey(code)),
-                          })),
-                        ]}
+                        onChange={(targetLang) => update({ ...site, targetLang })}
+                      />
+                      <Check
+                        id={`site-${site.id}-subdomains`}
+                        label={t('siteSubdomains')}
+                        hint={t('siteSubdomainsHint')}
+                        checked={subdomainsActive(site)}
+                        disabled={!subdomainsAvailable(site)}
+                        onChange={(subdomains) => update({ ...site, subdomains })}
                       />
                     </div>
                   </section>

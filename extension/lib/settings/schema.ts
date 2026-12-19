@@ -1,4 +1,4 @@
-import { SettingsValidationError, normalizeSiteHost } from './site-host';
+import { SettingsValidationError, canMatchSubdomains, normalizeSiteHost } from './site-host';
 export { SettingsValidationError, normalizeSiteHost, validationCodeOf } from './site-host';
 import { normalizeSiteContentRules } from '../sites/validation';
 import { siteProfilesSchema } from '../sites/snapshot';
@@ -168,6 +168,7 @@ function normalizeSiteRules(raw: unknown): SiteRule[] {
       ...(candidate.auto === true ? { auto: true } : {}),
       ...(mode ? { mode } : {}),
       ...(targetLang ? { targetLang } : {}),
+      ...(candidate.subdomains === true && canMatchSubdomains(host) ? { subdomains: true } : {}),
     });
     seen.add(host);
   }
